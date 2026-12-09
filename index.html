@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<title>Calendrier égyptien et grégorien</title>
+<meta name="claude:search" content="Agenda en forme de livre ouvert à reliure à anneaux dorés, posé sur une table sombre. Pages holographiques bleu nuit à bordures dorées : calendrier grégorien et égyptien, trois saisons sacrées, crue du Nil, phases de la lune, intentions spirituelles. Une roue des 36 décans lumineuse flotte au-dessus du livre, avec un ankh doré.">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;600&display=swap">
+<style>
+:root {
+  color-scheme: dark;
+  box-sizing: border-box;
+  padding-top: env(safe-area-inset-top, 0px);
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+  --gold: #e0b873;
+  --gl: #fce8b2;
+  --cy: #4df0ff;
+  --ink: #f0f7ff;
+  --mut: #8ca3c0;
+  --bd: rgba(224, 184, 115, 0.7);
+  --glass-bg: rgba(14, 25, 48, 0.65);
+  --glass-border: rgba(77, 240, 255, 0.25);
+  --glass-glow: 0 0 25px rgba(77, 240, 255, 0.15);
+}
+html { scroll-padding-top: env(safe-area-inset-top, 0px); }
+*, *::before, *::after { box-sizing: inherit; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  color: var(--ink);
+  font: 14px/1.5 Inter, system-ui, sans-serif;
+  background: radial-gradient(circle at 50% 0%, #101a30 0%, #070a12 60%, #030408 100%);
+  background-color: #030408;
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, .cz { font-family: Cinzel, Georgia, serif; font-weight: 700; }
+button { font: inherit; color: inherit; cursor: pointer; }
+.win {
+  position: fixed; top: 0; right: 0;
+  width: min(40vw, 500px); height: 45vh;
+  background: linear-gradient(180deg, #f8d09a, #c9966a 40%, #4d4766);
+  opacity: 0.15; filter: blur(40px); pointer-events: none; z-index: 0;
+}
+#fx { position: fixed; inset: 0; pointer-events: none; z-index: 0; }
+#fx i {
+  position: absolute; bottom: -10px; border-radius: 50%;
+  background: var(--cy); box-shadow: 0 0 10px var(--cy); opacity: 0;
+  animation: fl linear infinite;
+}
+#fx i.g { background: var(--gold); box-shadow: 0 0 10px var(--gold); }
+@keyframes fl {
+  0% { transform: translateY(0) scale(1); opacity: 0; }
+  15% { opacity: 0.8; }
+  100% { transform: translateY(-105vh) translateX(30px) scale(0.5); opacity: 0; }
+}
+main { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; padding: 6px 12px 60px; }
+
+/* --- EFFET 3D ET FLOTTEMENT DE LA ROUE --- */
+.holo {
+  position: relative; z-index: 10; display: flex; flex-direction: column; align-items: center;
+  margin-bottom: -140px; pointer-events: none;
+  animation: floatHolo 6s ease-in-out infinite alternate;
+}
+@keyframes floatHolo {
+  0% { transform: translateY(0) scale(1); filter: drop-shadow(0 0 30px rgba(77, 240, 255, 0.5)); }
+  100% { transform: translateY(-15px) scale(1.02); filter: drop-shadow(0 0 50px rgba(77, 240, 255, 0.8)); }
+}
+.holo::before {
+  content: ""; position: absolute; bottom: -30px; width: 80%; height: 160px;
+  background: radial-gradient(ellipse at 50% 100%, rgba(77, 240, 255, 0.5), transparent 70%);
+  filter: blur(15px);
+}
+.holo::after {
+  content: ""; position: absolute; right: calc(50% - min(48vw, 260px)); top: 4%;
+  width: 46px; height: 46px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 35%, #fff, #bcd2ee 60%, #6f86a8);
+  box-shadow: 0 0 30px rgba(200, 225, 255, 0.9);
+}
+.wheel { position: relative; width: min(86vw, 460px); filter: drop-shadow(0 0 22px rgba(77, 240, 255, 0.8)) drop-shadow(0 0 46px rgba(224, 184, 115, 0.4)); }
+.wheel > circle:first-of-type { fill: rgba(70, 170, 255, 0.07); stroke: rgba(77, 240, 255, 0.9); }
+.spin { transform-origin: 0 0; animation: sp 90s linear infinite; }
+.spin2 { transform-origin: 0 0; animation: sp 60s linear infinite reverse; }
+@keyframes sp { to { transform: rotate(360deg); } }
+.cap {
+  position: relative; margin: -8px 0 0; font-size: 12px; letter-spacing: 0.08em; color: var(--gl);
+  background: rgba(8, 16, 36, 0.8); border: 1px solid var(--bd); border-radius: 20px;
+  padding: 4px 16px; text-align: center; backdrop-filter: blur(8px);
+  box-shadow: 0 0 15px rgba(224, 184, 115, 0.2);
+}
+
+/* --- LIVRE 3D --- */
+.stage { position: relative; perspective: 2000px; perspective-origin: 50% 30%; }
+.book {
+  transform: rotateX(18deg) rotateZ(-2deg);
+  transform-origin: 50% 0;
+  transform-style: preserve-3d;
+  animation: floatBook 8s ease-in-out infinite alternate;
+}
+@keyframes floatBook {
+  0% { transform: rotateX(18deg) rotateZ(-2deg) translateY(0); }
+  100% { transform: rotateX(15deg) rotateZ(-1deg) translateY(-10px); }
+}
+.cover {
+  position: relative; border-radius: 20px; padding: 18px;
+  background: linear-gradient(145deg, #112244, #060c1c);
+  border: 1.5px solid #a8864a;
+  box-shadow: 
+    12px 14px 0 -2px #0b1736, 
+    24px 28px 0 -4px #08102a, 
+    0 40px 80px -20px #000, 
+    inset 0 0 0 4px #0a1330, 
+    inset 0 0 0 6px rgba(224, 184, 115, 0.5), 
+    inset 0 0 30px rgba(77, 240, 255, 0.1);
+  transform-style: preserve-3d;
+}
+.cover::before, .cover::after, .cover i {
+  content: ""; position: absolute; width: 48px; height: 48px; border: 4px solid var(--gold);
+  pointer-events: none; filter: drop-shadow(0 0 8px rgba(224, 184, 115, 0.8));
+}
+.cover::before { top: -3px; left: -3px; border-right: 0; border-bottom: 0; border-radius: 20px 0 0 0; }
+.cover::after { bottom: -3px; right: -3px; border-left: 0; border-top: 0; border-radius: 0 0 20px 0; }
+.cover i.k1 { top: -3px; right: -3px; border-left: 0; border-bottom: 0; border-radius: 0 20px 0 0; }
+.cover i.k2 { bottom: -3px; left: -3px; border-right: 0; border-top: 0; border-radius: 0 0 0 20px; }
+.pages { display: grid; grid-template-columns: 1fr 50px 1fr; transform-style: preserve-3d; }
+
+/* --- PAGES HOLOGRAPHIQUES (GLASSMORPHISM) --- */
+.pg {
+  position: relative; padding: 22px 20px 26px; border: 1px solid var(--glass-border); border-radius: 8px;
+  outline: 1px solid rgba(224, 184, 115, 0.2); outline-offset: -8px;
+  background: var(--glass-bg); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+  box-shadow: 
+    inset 0 0 60px rgba(77, 240, 255, 0.08), 
+    0 4px 0 #b99658, 
+    0 6px 0 #0c1b3d, 
+    0 8px 0 #b99658, 
+    0 10px 0 #0c1b3d, 
+    0 15px 30px rgba(0, 0, 0, 0.6);
+  overflow: hidden; transition: transform 0.3s ease, box-shadow 0.3s ease;
+}
+.pg:hover {
+  box-shadow: 
+    inset 0 0 80px rgba(77, 240, 255, 0.12), 
+    0 4px 0 #b99658, 
+    0 6px 0 #0c1b3d, 
+    0 8px 0 #b99658, 
+    0 10px 0 #0c1b3d, 
+    0 20px 40px rgba(0, 0, 0, 0.8);
+}
+.pg::after {
+  content: ""; position: absolute; inset: 0; border-radius: 8px; pointer-events: none; z-index: 1;
+}
+.L::after { background: linear-gradient(90deg, transparent 80%, rgba(0, 8, 30, 0.6)); }
+.R::after { background: linear-gradient(270deg, transparent 80%, rgba(0, 8, 30, 0.6)); }
+.pg > * { position: relative; z-index: 2; }
+.scanline {
+  position: absolute; top: 0; left: 0; right: 0; height: 150px;
+  background: linear-gradient(to bottom, transparent, rgba(77, 240, 255, 0.15), transparent);
+  opacity: 0.6; animation: scan 5s linear infinite; pointer-events: none; z-index: 1;
+}
+@keyframes scan { 0% { transform: translateY(-100%); } 100% { transform: translateY(800%); } }
+
+/* --- ANNEAUX DORÉS --- */
+.rings {
+  position: relative; z-index: 3;
+  background: radial-gradient(ellipse 21px 8px at 50% 50%, transparent 52%, #fce8b2 58%, #8a6a2a 78%, transparent 82%) 0 0/100% 62px repeat-y;
+  filter: drop-shadow(0 5px 5px rgba(0, 0, 0, 0.8)) drop-shadow(0 0 10px rgba(224, 184, 115, 0.5));
+}
+
+/* --- TYPOGRAPHIE ET TEXTES --- */
+.ttl {
+  font-family: Cinzel, serif; color: var(--gl); text-align: center; letter-spacing: 0.06em;
+  font-size: clamp(15px, 2.1vw, 22px); text-shadow: 0 0 15px rgba(224, 184, 115, 0.8), 0 0 30px rgba(224, 184, 115, 0.4);
+  margin: 0 0 16px; text-transform: uppercase; line-height: 1.3; padding-bottom: 10px;
+  background: linear-gradient(90deg, transparent, var(--gold), transparent) bottom/100% 1.5px no-repeat;
+}
+h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.12em; text-transform: uppercase; text-align: center; text-shadow: 0 0 10px rgba(224, 184, 115, 0.5); }
+
+/* --- NAVIGATION --- */
+.nav { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
+.nav .t { flex: 1; text-align: center; }
+.nav .t b { display: block; font-family: Cinzel, serif; font-size: 20px; color: var(--gl); text-transform: uppercase; letter-spacing: 0.06em; text-shadow: 0 0 12px rgba(224, 184, 115, 0.7); }
+.nav .t span { font-size: 12px; color: var(--cy); text-shadow: 0 0 8px rgba(77, 240, 255, 0.5); }
+.bt, .today {
+  background: rgba(77, 240, 255, 0.05); border: 1px solid var(--bd); border-radius: 10px; color: var(--gl);
+  transition: all 0.25s; backdrop-filter: blur(4px);
+}
+.bt { width: 38px; height: 38px; font-size: 20px; display: flex; align-items: center; justify-content: center; }
+.today { display: block; margin: 0 auto 12px; padding: 4px 16px; font-size: 12.5px; border-radius: 20px; }
+.bt:hover, .today:hover { box-shadow: 0 0 15px var(--cy), inset 0 0 10px rgba(77, 240, 255, 0.3); border-color: var(--cy); color: #fff; }
+
+/* --- CALENDRIER --- */
+.g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
+.dw { text-align: center; font-size: 11.5px; color: var(--gold); letter-spacing: 0.08em; padding: 4px 0; text-shadow: 0 0 8px rgba(224, 184, 115, 0.6); }
+.c {
+  position: relative; aspect-ratio: 1/1.05; min-width: 0; background: rgba(77, 240, 255, 0.03);
+  border: 1px solid rgba(77, 240, 255, 0.15); border-radius: 8px; padding: 4px 5px; text-align: left;
+  transition: all 0.2s cubic-bezier(0.2, 0.8, 0.2, 1); display: flex; flex-direction: column; justify-content: space-between; overflow: hidden;
+}
+.c::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at 50% 0%, rgba(77, 240, 255, 0.15), transparent 70%); opacity: 0; transition: opacity 0.2s; pointer-events: none; }
+.c b { font-size: 14px; text-shadow: 0 0 5px rgba(255, 255, 255, 0.5); z-index: 1; }
+.c em { position: absolute; left: 5px; bottom: 4px; font-style: normal; font-size: 10px; color: var(--gl); z-index: 1; text-shadow: 0 0 5px rgba(0, 0, 0, 0.8); }
+.c .mn { position: absolute; right: 4px; top: 4px; color: var(--cy); filter: drop-shadow(0 0 4px rgba(77, 240, 255, 0.8)); z-index: 1; }
+.c u { position: absolute; right: 4px; bottom: 4px; font-size: 8.5px; text-decoration: none; color: #030408; background: var(--gold); border-radius: 3px; padding: 1px 4px; font-weight: bold; z-index: 1; box-shadow: 0 0 8px rgba(224, 184, 115, 0.6); }
+.c .st { position: absolute; left: 5px; top: 20px; font-size: 10px; color: var(--cy); text-shadow: 0 0 8px var(--cy); z-index: 1; }
+.c:hover { background: rgba(77, 240, 255, 0.08); border-color: var(--cy); box-shadow: 0 0 15px rgba(77, 240, 255, 0.4); transform: translateY(-2px) scale(1.02); z-index: 10; }
+.c:hover::after { opacity: 1; }
+.c.ot { opacity: 0.3; filter: blur(0.5px); }
+.c.td { border-color: var(--cy); background: rgba(77, 240, 255, 0.1); box-shadow: 0 0 20px rgba(77, 240, 255, 0.5), inset 0 0 10px rgba(77, 240, 255, 0.2); }
+.c.sl { border-color: var(--gl); background: rgba(224, 184, 115, 0.1); box-shadow: 0 0 20px rgba(224, 184, 115, 0.4); }
+
+/* --- DÉTAILS DU JOUR --- */
+.dt { margin-top: 14px; border-top: 1px solid rgba(224, 184, 115, 0.4); padding-top: 12px; }
+.dt .d1 { color: var(--mut); text-transform: capitalize; font-size: 13px; letter-spacing: 0.5px; }
+.dt .d2 { font-family: Cinzel, serif; font-size: 28px; color: var(--gl); line-height: 1.15; text-shadow: 0 0 20px rgba(224, 184, 115, 0.6); margin: 2px 0; }
+.dt .d3 { font-size: 12.5px; color: var(--cy); margin: 2px 0 10px; text-shadow: 0 0 8px rgba(77, 240, 255, 0.4); }
+.row { display: flex; gap: 12px; align-items: center; font-size: 13px; margin: 6px 0; text-shadow: 0 0 5px rgba(0,0,0,0.8); }
+.row svg { flex: none; color: #d6ecff; filter: drop-shadow(0 0 5px rgba(77, 240, 255, 0.6)); }
+.int { margin-top: 10px; padding: 12px; border: 1px dashed var(--bd); border-radius: 10px; background: rgba(224, 184, 115, 0.06); box-shadow: inset 0 0 20px rgba(224, 184, 115, 0.05); }
+.int small { color: var(--gold); letter-spacing: 0.1em; text-transform: uppercase; font-size: 10.5px; display: block; margin-bottom: 4px; font-weight: 600; }
+.int div { font-size: 13.5px; line-height: 1.4; }
+
+/* --- SAISONS --- */
+.seas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+.s {
+  border: 1px solid rgba(140, 163, 192, 0.3); border-radius: 12px; padding: 10px 6px; text-align: center;
+  opacity: 0.7; transition: all 0.4s ease; background: linear-gradient(160deg, rgba(40, 170, 230, 0.15), rgba(10, 50, 110, 0.3));
+  backdrop-filter: blur(4px);
+}
+.s.pe { background: linear-gradient(160deg, rgba(150, 200, 80, 0.15), rgba(40, 70, 40, 0.3)); }
+.s.sh { background: linear-gradient(160deg, rgba(235, 165, 60, 0.15), rgba(90, 50, 20, 0.3)); }
+.s.on { opacity: 1; border-color: var(--cy); box-shadow: 0 0 20px rgba(77, 240, 255, 0.4); transform: translateY(-2px); }
+.s.pe.on { border-color: #9be37a; box-shadow: 0 0 20px rgba(155, 227, 122, 0.4); }
+.s.sh.on { border-color: var(--gl); box-shadow: 0 0 20px rgba(242, 217, 143, 0.4); }
+.s svg { width: 54px; height: 44px; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; margin-bottom: 4px; filter: drop-shadow(0 0 5px currentColor); }
+.s.ak svg { color: var(--cy); }
+.s.pe svg { color: #9be37a; }
+.s.sh svg { color: var(--gl); }
+.s b { display: block; font-family: Cinzel, serif; font-size: 14px; text-transform: uppercase; margin-bottom: 2px; text-shadow: 0 0 8px rgba(255,255,255,0.4); }
+.s span { display: block; font-size: 11px; color: var(--mut); }
+.s i { display: block; font-style: normal; font-size: 10.5px; margin-top: 3px; color: var(--ink); }
+
+/* --- ANIMATIONS SVG --- */
+.wv { animation: wv 3s linear infinite; }
+@keyframes wv { to { transform: translateX(15px); } }
+.gr { transform-origin: 30px 44px; animation: gr 4s ease-in-out infinite alternate; }
+@keyframes gr { from { transform: scaleY(0.85); } to { transform: scaleY(1.05); } }
+.sw { transform-origin: 30px 46px; animation: sw 3.5s ease-in-out infinite alternate; }
+@keyframes sw { from { transform: rotate(-4deg); } to { transform: rotate(4deg); } }
+
+/* --- NIL --- */
+.nile { width: 100%; height: auto; filter: drop-shadow(0 0 10px rgba(77, 240, 255, 0.3)); }
+.nile text { fill: var(--mut); font-size: 8px; text-anchor: middle; }
+
+/* --- ALIGNEMENT --- */
+.al { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; text-align: center; font-size: 11.5px; color: var(--gl); margin-bottom: 10px; }
+.al span { border: 1px solid var(--bd); border-radius: 8px; padding: 8px 2px; background: rgba(224, 184, 115, 0.06); backdrop-filter: blur(4px); }
+.al em { display: block; font-style: normal; font-size: 22px; text-shadow: 0 0 12px var(--cy); margin-bottom: 2px; }
+
+/* --- ÉPAGOMÈNES --- */
+.epa { margin-top: 12px; padding: 12px; border: 1px solid rgba(140, 163, 192, 0.3); border-radius: 10px; opacity: 0.7; font-size: 12.5px; color: var(--mut); transition: all 0.4s; background: rgba(14, 25, 48, 0.4); backdrop-filter: blur(4px); }
+.epa.on { opacity: 1; border-color: var(--cy); box-shadow: 0 0 20px rgba(77, 240, 255, 0.3); background: rgba(14, 25, 48, 0.8); }
+.epa b { color: var(--gl); font-family: Cinzel, serif; display: block; margin-bottom: 4px; font-size: 13px; text-shadow: 0 0 10px rgba(224, 184, 115, 0.5); }
+
+/* --- PEN ET ANKH --- */
+.ank {
+  position: absolute; right: -10px; top: -30px; font: 68px/1 serif; color: var(--gl);
+  text-shadow: 0 0 20px var(--cy), 0 0 40px var(--cy), 0 0 10px var(--gold);
+  transform: rotate(15deg); z-index: 8; pointer-events: none;
+  animation: floatAnkh 3s ease-in-out infinite alternate;
+}
+@keyframes floatAnkh {
+  0% { transform: rotate(15deg) translateY(0); }
+  100% { transform: rotate(18deg) translateY(-8px); }
+}
+.pen {
+  position: absolute; right: -30px; top: 10%; width: 16px; height: 260px; border-radius: 8px;
+  background: linear-gradient(90deg, #04070d, #2c3d66, #04070d);
+  transform: rotate(-45deg);
+  box-shadow: 0 0 30px rgba(77, 240, 255, 0.5), inset 0 0 10px rgba(77, 240, 255, 0.3);
+  z-index: 8; pointer-events: none;
+}
+.pen::before { content: ""; position: absolute; top: 40px; left: 0; right: 0; height: 12px; background: linear-gradient(90deg, transparent, var(--gold), transparent); }
+.pen::after { content: ""; position: absolute; bottom: -8px; left: 4px; width: 8px; height: 12px; border-radius: 50%; background: var(--cy); box-shadow: 0 0 20px var(--cy); }
+
+/* --- RESPONSIVE --- */
+@media (max-width: 899px) {
+  .pages { grid-template-columns: 1fr; }
+  .rings { order: 2; height: 32px; background: radial-gradient(ellipse 10px 21px at 50% 50%, transparent 52%, #fce8b2 58%, #8a6a2a 78%, transparent 82%) 0 0/58px 100% repeat-x; margin: 10px 0; }
+  .R { order: 1; }
+  .L { order: 3; }
+  .book { transform: rotateX(0deg) rotateZ(0deg); animation: none; }
+  .holo { margin-bottom: -60px; }
+  .pen { display: none; }
+  .ank { font-size: 48px; right: 0; top: -20px; }
+  .c u { display: none; }
+  .c b { font-size: 13px; }
+  .c em { font-size: 9px; }
+  .cover { padding: 12px; }
+  .pg { padding: 16px 12px 20px; }
+  .holo::after { right: 2px; top: 2%; width: 34px; height: 34px; }
+  .scanline { display: none; }
+}
+@media (prefers-reduced-motion: reduce) {
+  * { animation: none !important; transition: none !important; }
+}
+</style>
+</head>
+<body>
+<div class="win" aria-hidden="true"></div>
+<div id="fx" aria-hidden="true"></div>
+<main>
+<div class="holo">
+<svg class="wheel" viewBox="-110 -110 220 220" role="img" aria-label="Roue des 36 décans autour de l’œil d’Horus">
+<defs><filter id="gl"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+<circle r="106" stroke-width="1"/>
+<g id="seg" stroke="#e0b873" stroke-width=".8"></g>
+<circle r="78" fill="none" stroke="#e0b873" stroke-width="1"/>
+<g class="spin" id="zod" fill="#4df0ff" font-size="12" text-anchor="middle"></g>
+<g class="spin2" fill="none" stroke="#4df0ff" stroke-width=".8" opacity=".8"><circle r="54" stroke-dasharray="2 5"/><path d="M0 -46L40 23H-40Z"/><path d="M0 46L40 -23H-40Z" stroke="#e0b873"/></g>
+<g filter="url(#gl)" fill="none" stroke="#fce8b2" stroke-width="2"><path d="M-22 0Q0 -17 22 0Q0 17 -22 0Z"/><path d="M-26 -10Q0 -26 26 -10" stroke-width="1.4"/><path d="M-5 12Q-6 24 -16 27M5 12Q10 22 20 22" stroke-width="1.4"/><circle r="6.5" fill="#4df0ff" stroke="none"/></g>
+</svg>
+<p class="cap" id="cap">36 décans · Lever de Sopdet (Sirius)</p>
+</div>
+<div class="stage">
+<div class="ank" aria-hidden="true">&#9765;&#xFE0E;</div><div class="pen" aria-hidden="true"></div>
+<div class="book"><div class="cover"><i class="k1"></i><i class="k2"></i>
+<div class="pages">
+<section class="pg L info">
+  <div class="scanline"></div>
+  <h1 class="ttl">Calendrier égyptien &amp; intentions spirituelles</h1>
+  <h2 style="margin-top:0">Les trois saisons sacrées de la nature</h2>
+  <div class="seas">
+    <div class="s ak" id="s0"><svg viewBox="0 0 60 50"><path d="M30 34C22 28 22 18 30 8C38 18 38 28 30 34Z"/><path d="M30 34C18 32 12 24 12 19C20 19 28 26 30 34Z"/><path d="M30 34C42 32 48 24 48 19C40 19 32 26 30 34Z"/><path class="wv" d="M-15 42Q-7 36 0 42T15 42T30 42T45 42T60 42T75 42"/></svg><b>Akhet</b><span>(Inondation)</span><i>Renaissance de la Terre</i></div>
+    <div class="s pe" id="s1"><svg viewBox="0 0 60 50"><path d="M8 44H52"/><g class="gr"><path d="M30 44V24"/><path d="M30 30C22 30 17 25 17 20C25 20 30 24 30 30Z"/><path d="M30 26C38 26 43 21 43 16C35 16 30 20 30 26Z"/></g></svg><b>Peret</b><span>(Émergence)</span><i>Semis &amp; Croissance</i></div>
+    <div class="s sh" id="s2"><svg viewBox="0 0 60 50"><circle cx="49" cy="10" r="5"/><g class="sw"><path d="M30 46V12"/><path d="M30 22Q23 20 22 13Q29 15 30 22M30 22Q37 20 38 13Q31 15 30 22M30 32Q23 30 22 23Q29 25 30 32M30 32Q37 30 38 23Q31 25 30 32"/></g></svg><b>Shemou</b><span>(Récolte)</span><i>Chaleur &amp; Sécheresse</i></div>
+  </div>
+  <h2>Cycles du Nil &amp; énergies cosmiques</h2>
+  <svg class="nile" id="nl" viewBox="0 0 300 110" role="img" aria-label="Niveau relatif du Nil au fil des mois"></svg>
+  <h2>Alignement spirituel &amp; énergétique</h2>
+  <div class="al">
+    <span><em>&#9765;&#xFE0E;</em>Sagesse de Thot</span>
+    <span><em>&#10047;&#xFE0E;</em>Méditation</span>
+    <span><em>&#9789;&#xFE0E;</em>Cycles lunaires</span>
+  </div>
+  <div class="epa" id="ep"><b>5 jours épagomènes (Heriu Renpet)</b><p>Osiris · Horus l’Ancien · Seth · Isis · Nephtys. Temps hors du temps : méditation, énergie continue et transition annuelle.</p></div>
+</section>
+<div class="rings" aria-hidden="true"></div>
+<section class="pg R cal" aria-label="Calendrier">
+  <div class="scanline"></div>
+  <div class="nav"><button class="bt" id="pv" aria-label="Mois précédent">‹</button><div class="t"><b id="mt"></b><span id="mr"></span></div><button class="bt" id="nx" aria-label="Mois suivant">›</button></div>
+  <button class="today" id="td">Aujourd’hui</button>
+  <div class="g" id="gd"></div>
+  <div class="dt" id="dt" aria-live="polite"></div>
+</section>
+</div></div></div>
+</div>
+</main>
+<script>
+var $=function(s){return document.querySelector(s)};
+var MN=["janvier","février","mars","avril","mai","juin","juillet","août","septembre","octobre","novembre","décembre"],DW=["Lun","Mar","Mer","Jeu","Ven","Sam","Dim"];
+var EM=[["Thot","Sagesse et écriture","Clarifier mes intentions par l’écriture"],["Paopi","Fête d’Opet, renouveau","Honorer ce qui me porte"],["Hathor","Joie et beauté","Cultiver la gratitude"],["Khoiak","Renaissance d’Osiris","Laisser partir l’ancien, semer le nouveau"],["Tybi","Fertilité de la terre","Planter des projets concrets"],["Méchir","Lumière de Rê","Veiller sur mon énergie"],["Phaménoth","Souffle d’Amon","Écouter et rester patient"],["Pharmouti","Nourrir et protéger","Nourrir ce qui grandit"],["Pachons","Cycles de la lune","Suivre mes rythmes naturels"],["Payni","Force d’Horus","Agir avec clarté et courage"],["Épiphi","Moisson et partage","Récolter et partager"],["Mésoré","Naissance du soleil","Préparer le passage de l’année"],["Jours épagomènes","Seuil entre deux années","Faire silence et dresser le bilan"]];
+var PH=["Nouvelle lune","Premier croissant","Premier quartier","Lune gibbeuse croissante","Pleine lune","Lune gibbeuse décroissante","Dernier quartier","Dernier croissant"];
+var NL=[20,12,8,6,8,14,40,80,100,85,55,35],ML="JFMAMJJASOND";
+function rd(y,m,d){return Math.floor(Date.UTC(y,m,d)/864e5)+719163}
+function cop(r){var E=103605,f=function(y,m,d){return E-1+365*(y-1)+Math.floor(y/4)+30*(m-1)+d};var y=Math.floor((4*(r-E)+1463)/1461),m=1+Math.floor((r-f(y,1,1))/30);return{y:y,m:m,d:r+1-f(y,m,1)}}
+function lune(y,m,d){var s=29.530588,t=(Date.UTC(y,m,d,12)-Date.UTC(2000,0,6,18,14))/864e5;return(((t%s)+s)%s)/s}
+function moon(p,s){var r=6,c=Math.cos(2*Math.PI*p),rx=Math.abs(c)*r,w=p<.5,a=w?1:0,b=w?(c>0?0:1):(c>0?1:0);return'<svg class="mn" width="'+s+'" height="'+s+'" viewBox="-7 -7 14 14" aria-hidden="true"><circle r="6" fill="none" stroke="currentColor" opacity=".5"/><path d="M0 -6A6 6 0 0 '+a+' 0 6A'+rx.toFixed(2)+' 6 0 0 '+b+' 0 -6Z" fill="currentColor"/></svg>'}
+function info(y,m,d){var c=cop(rd(y,m,d)),mi=c.m-1,doy=(c.m-1)*30+c.d;return{c:c,mi:mi,seas:c.m>12?-1:Math.floor(mi/4),dec:c.m>12?-1:Math.ceil(doy/10)-1}}
+var now=new Date(),sel={y:now.getFullYear(),m:now.getMonth(),d:now.getDate()},vy=sel.y,vm=sel.m;
+// roue
+(function(){var z="";"♈♉♊♋♌♍♎♏♐♑♒♓".split("").forEach(function(g,i){var a=(i*30+15-90)*Math.PI/180;z+='<text x="'+(66*Math.cos(a)).toFixed(1)+'" y="'+(66*Math.sin(a)+4).toFixed(1)+'" transform="rotate('+(i*30+15)+' '+(66*Math.cos(a)).toFixed(1)+' '+(66*Math.sin(a)).toFixed(1)+')">'+g+"\uFE0E</text>"});$("#zod").innerHTML=z})();
+function wheel(act){var h="",r1=84,r2=100;for(var i=0;i<36;i++){var a0=(-90+i*10)*Math.PI/180+.012,a1=(-90+i*10+10)*Math.PI/180-.012,P=function(r,a){return(r*Math.cos(a)).toFixed(1)+" "+(r*Math.sin(a)).toFixed(1)};h+='<path d="M'+P(r1,a0)+"A"+r1+" "+r1+" 0 0 1 "+P(r1,a1)+"L"+P(r2,a1)+"A"+r2+" "+r2+" 0 0 0 "+P(r2,a0)+'Z" fill="'+(i==act?"#4df0ff":"rgba(77,240,255,.06)")+'"'+(i==act?' filter="url(#gl)"':"")+"/>"}$("#seg").innerHTML=h}
+function nile(mo){var p=[],i;for(i=0;i<12;i++)p.push([22+i*24.5,92-NL[i]*.72]);var d="M"+p.map(function(q){return q[0]+" "+q[1]}).join("L");var s='<defs><linearGradient id="ng" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4df0ff" stop-opacity=".45"/><stop offset="1" stop-color="#4df0ff" stop-opacity="0"/></linearGradient></defs><path d="'+d+'L'+p[11][0]+' 92L22 92Z" fill="url(#ng)"/><path d="'+d+'" fill="none" stroke="#e0b873" stroke-width="2" stroke-linejoin="round"/><path d="M14 92H290" stroke="#8fa6c4" opacity=".4"/>';for(i=0;i<12;i++)s+='<text x="'+p[i][0]+'" y="104">'+ML[i]+"</text>";s+='<circle cx="'+p[mo][0]+'" cy="'+p[mo][1]+'" r="5" fill="#4df0ff"><animate attributeName="r" values="4;7;4" dur="2s" repeatCount="indefinite"/></circle><text x="14" y="16" style="text-anchor:start">Crue</text><text x="290" y="88" style="text-anchor:end">Étiage</text>';$("#nl").innerHTML=s}
+function render(){
+ var g=$("#gd"),h="",i,first=(new Date(vy,vm,1).getDay()+6)%7,n=new Date(vy,vm+1,0).getDate(),tn=new Date();
+ DW.forEach(function(w){h+='<div class="dw">'+w+"</div>"});
+ var pm=new Date(vy,vm,0).getDate();
+ for(i=0;i<first;i++){h+=cell(vy,vm-1,pm-first+1+i,1)}
+ for(i=1;i<=n;i++)h+=cell(vy,vm,i,0);
+ var tot=first+n,rest=(7-tot%7)%7;for(i=1;i<=rest;i++)h+=cell(vy,vm+1,i,1);
+ g.innerHTML=h;
+ $("#mt").textContent=MN[vm]+" "+vy;
+ var a=info(vy,vm,1),b=info(vy,vm,n),ns=[EM[a.mi][0]];if(b.mi!=a.mi)ns.push(EM[b.mi][0]);$("#mr").textContent="Mois égyptien : "+ns.join(" – ");
+ var s=info(sel.y,sel.m,sel.d),dd=new Date(sel.y,sel.m,sel.d),p=lune(sel.y,sel.m,sel.d),pi=Math.round(p*8)%8,ill=Math.round((1-Math.cos(2*Math.PI*p))/2*100),e=EM[s.mi];
+ var sop=(sel.m==6&&sel.d==20)?'<div class="row"><span class="cz" style="color:var(--cy)">★</span> Lever héliaque de Sopdet (Sirius)</div>':"";
+ $("#dt").innerHTML='<div class="d1">'+dd.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+'</div><div class="d2">'+(s.c.m>12?s.c.d+"ᵉ jour épagomène":s.c.d+" "+e[0])+'</div><div class="d3">'+(s.c.m>12?"Heriu Renpet":"Saison d’"+["Akhet","Peret","Shemou"][s.seas]+" · Mois "+s.c.m+" sur 12 · Décan "+(s.dec+1)+" sur 36")+" · An copte "+s.c.y+'</div><div class="row">'+moon(p,22)+"<span>"+PH[pi]+" · "+ill+" % illuminée</span></div>"+sop+'<div class="int"><small>Intention · '+e[1]+"</small><div>"+e[2]+"</div></div>";
+ for(i=0;i<3;i++)$("#s"+i).className=$("#s"+i).className.replace(" on","")+(s.seas==i?" on":"");
+ $("#ep").className="pan epa"+(s.c.m>12?" on":"");
+ wheel(s.dec);nile(sel.m);
+ $("#cap").textContent=s.dec<0?"Jours épagomènes · hors des 36 décans":"Décan "+(s.dec+1)+" sur 36 · Lever de Sopdet (Sirius)";
+ g.querySelectorAll(".c").forEach(function(x){x.onclick=function(){var q=x.dataset.k.split("-");sel={y:+q[0],m:+q[1],d:+q[2]};if(x.classList.contains("ot")){vy=sel.y;vm=sel.m}render()}});
+}
+function cell(y,m,d,ot){var dt=new Date(y,m,d),Y=dt.getFullYear(),M=dt.getMonth(),D=dt.getDate(),f=info(Y,M,D),t=new Date(),c="c"+(ot?" ot":"")+(Y==t.getFullYear()&&M==t.getMonth()&&D==t.getDate()?" td":"")+(Y==sel.y&&M==sel.m&&D==sel.d?" sl":"");
+ return'<button class="'+c+'" data-k="'+Y+"-"+M+"-"+D+'" aria-label="'+D+" "+MN[M]+" "+Y+', jour égyptien '+(f.c.m>12?"épagomène "+f.c.d:f.c.d+" "+EM[f.mi][0])+'"><b>'+D+"</b>"+moon(lune(Y,M,D),11)+(M==6&&D==20?'<span class="st">★</span>':"")+"<em>"+f.c.d+"</em>"+(f.c.d==1?"<u>"+(f.c.m>12?"Épag.":EM[f.mi][0].slice(0,4))+"</u>":"")+"</button>"}
+$("#pv").onclick=function(){vm--;if(vm<0){vm=11;vy--}render()};
+$("#nx").onclick=function(){vm++;if(vm>11){vm=0;vy++}render()};
+$("#td").onclick=function(){var t=new Date();sel={y:t.getFullYear(),m:t.getMonth(),d:t.getDate()};vy=sel.y;vm=sel.m;render()};
+(function(){var f=$("#fx"),h="";for(var i=0;i<26;i++){var s=2+Math.random()*3;h+='<i class="'+(i%3?"":"g")+'" style="left:'+(Math.random()*100).toFixed(1)+"%;width:"+s+"px;height:"+s+"px;animation-duration:"+(10+Math.random()*14).toFixed(1)+"s;animation-delay:-"+(Math.random()*20).toFixed(1)+'s"></i>'}f.innerHTML=h})();
+render();
+</script>
+</body>
+</html>
