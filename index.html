@@ -304,6 +304,35 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
 @media (prefers-reduced-motion: reduce) {
   * { animation: none !important; transition: none !important; }
 }
+
+/* --- AGENDAS INTERACTIFS ET PAGE QUI SE TOURNE --- */
+.agenda-tools{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:0 0 12px;padding:9px;border:1px solid rgba(224,184,115,.45);border-radius:12px;background:rgba(5,13,31,.72)}
+.agenda-tools select,.agenda-tools button,.agenda-tools input{min-height:36px;border:1px solid var(--bd);border-radius:8px;background:#0b1831;color:var(--gl);padding:6px 9px;font:inherit}
+.agenda-tools select{flex:1;min-width:120px}
+.agenda-tools button{background:rgba(77,240,255,.09)}
+.agenda-tools button:hover{border-color:var(--cy);box-shadow:0 0 12px rgba(77,240,255,.35)}
+.event-list{margin-top:12px;padding-top:10px;border-top:1px solid rgba(224,184,115,.35)}
+.event-list h3{font:600 12px Cinzel,serif;color:var(--gl);letter-spacing:.1em;text-transform:uppercase}
+.event-item{display:flex;gap:8px;align-items:flex-start;margin:7px 0;padding:8px;border:1px solid rgba(77,240,255,.22);border-left:3px solid var(--event-color,var(--cy));border-radius:8px;background:rgba(4,12,29,.65)}
+.event-item b{display:block;color:#fff}.event-item small{color:var(--mut)}
+.event-dot{position:absolute;right:5px;bottom:5px;width:7px;height:7px;border-radius:50%;background:var(--cy);box-shadow:0 0 8px var(--cy)}
+.agenda-backdrop{position:fixed;inset:0;z-index:1000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(0,3,12,.78);backdrop-filter:blur(8px);perspective:1600px}
+.agenda-backdrop.open{display:flex}
+.agenda-page{position:relative;width:min(560px,96vw);max-height:92vh;overflow:auto;padding:28px 25px 24px;border:2px solid #b78e4c;border-radius:8px 18px 18px 8px;background:linear-gradient(110deg,rgba(8,19,43,.98),rgba(14,32,61,.98));box-shadow:inset 12px 0 18px rgba(0,0,0,.4),0 25px 80px #000, inset 0 0 0 5px rgba(224,184,115,.12);transform-origin:left center;animation:agendaTurn .75s cubic-bezier(.2,.8,.2,1) both}
+.agenda-page:before{content:"";position:absolute;left:13px;top:0;bottom:0;width:2px;background:rgba(224,184,115,.5);box-shadow:3px 0 8px rgba(0,0,0,.5)}
+@keyframes agendaTurn{from{transform:rotateY(-82deg);opacity:.2}to{transform:rotateY(0);opacity:1}}
+.agenda-page h2{font:700 22px Cinzel,serif;color:var(--gl);margin:0 0 8px}
+.agenda-page .intro{color:var(--mut);margin:0 0 18px;text-align:center}
+.agenda-form{display:grid;gap:11px}
+.agenda-form label{display:grid;gap:5px;color:var(--gl);font-size:12px}
+.agenda-form input,.agenda-form textarea,.agenda-form select{width:100%;padding:11px;border:1px solid rgba(77,240,255,.35);border-radius:8px;background:rgba(1,8,22,.8);color:#fff;font:inherit}
+.agenda-form textarea{min-height:82px;resize:vertical}
+.agenda-form .form-actions{display:flex;gap:9px;justify-content:flex-end;margin-top:8px}
+.agenda-form button{padding:10px 16px;border:1px solid var(--bd);border-radius:9px;background:rgba(77,240,255,.1);color:var(--gl)}
+.agenda-form button.primary{background:linear-gradient(120deg,#8a642d,#d9b36f);color:#101729;font-weight:700}
+.agenda-close{position:absolute;right:14px;top:12px;border:1px solid var(--bd);border-radius:50%;width:34px;height:34px;background:transparent;color:var(--gl);font-size:20px}
+@media(max-width:520px){.agenda-tools{gap:6px}.agenda-tools button{flex:1}.agenda-page{padding:26px 18px 20px}.agenda-page h2{font-size:18px}}
+
 </style>
 </head>
 <body>
@@ -399,5 +428,84 @@ $("#td").onclick=function(){var t=new Date();sel={y:t.getFullYear(),m:t.getMonth
 (function(){var f=$("#fx"),h="";for(var i=0;i<26;i++){var s=2+Math.random()*3;h+='<i class="'+(i%3?"":"g")+'" style="left:'+(Math.random()*100).toFixed(1)+"%;width:"+s+"px;height:"+s+"px;animation-duration:"+(10+Math.random()*14).toFixed(1)+"s;animation-delay:-"+(Math.random()*20).toFixed(1)+'s"></i>'}f.innerHTML=h})();
 render();
 </script>
+
+<script id="agenda-app">
+(function(){
+ const $=s=>document.querySelector(s), key="calendrier-egyptien-agendas-v1";
+ let agendas=[],activeId="all";
+ try{agendas=JSON.parse(localStorage.getItem(key)||"[]");if(!Array.isArray(agendas))agendas=[]}catch(e){agendas=[]}
+ const iso=(y,m,d)=>[y,String(m+1).padStart(2,"0"),String(d).padStart(2,"0")].join("-");
+ const selectedISO=()=>iso(sel.y,sel.m,sel.d);
+ const persist=()=>{try{localStorage.setItem(key,JSON.stringify(agendas))}catch(e){alert("L’enregistrement local est indisponible sur ce navigateur.")}};
+ const activeAgenda=()=>agendas.find(a=>a.id===activeId);
+ const backdrop=document.createElement("div");backdrop.className="agenda-backdrop";backdrop.innerHTML='<section class="agenda-page" role="dialog" aria-modal="true" aria-labelledby="agendaPageTitle"><button class="agenda-close" type="button" aria-label="Fermer">×</button><h2 id="agendaPageTitle">Créer un nouvel agenda</h2><p class="intro">La page est tournée : donne un nom à ton nouvel agenda et inscris tes premières notes.</p><form class="agenda-form"><label>Nom de l’agenda<input name="agendaName" maxlength="60" required placeholder="Ex. Personnel, professionnel, famille…"></label><label>Couleur de l’agenda<input name="agendaColor" type="color" value="#4df0ff"></label><label>Première note ou rendez-vous<input name="eventTitle" maxlength="100" placeholder="Ce que tu souhaites noter"></label><label>Date<input name="eventDate" type="date"></label><label>Heure<input name="eventTime" type="time"></label><label>Notes / description<textarea name="eventDesc" placeholder="Détails, lieu, idées, choses à faire…"></textarea></label><div class="form-actions"><button type="button" data-cancel>Annuler</button><button class="primary" type="submit">Enregistrer l’agenda</button></div></form></section>';
+ document.body.appendChild(backdrop);
+ const form=backdrop.querySelector("form");
+ function openPage(mode){
+   const isNew=mode==="new", a=activeAgenda();
+   $("#agendaPageTitle").textContent=isNew?"Créer un nouvel agenda":"Ajouter une note à l’agenda";
+   backdrop.querySelector(".intro").textContent=isNew?"La page est tournée : donne un nom à ton nouvel agenda et inscris tes premières notes.":"Écris ton rendez-vous ou ta note sur cette page de ton agenda.";
+   form.elements.agendaName.closest("label").style.display=isNew?"grid":"none";
+   form.elements.agendaColor.closest("label").style.display=isNew?"grid":"none";
+   form.elements.agendaName.required=isNew;
+   form.elements.agendaName.value="";
+   form.elements.agendaColor.value="#4df0ff";
+   form.elements.eventTitle.value="";
+   form.elements.eventDate.value=selectedISO();
+   form.elements.eventTime.value="";
+   form.elements.eventDesc.value="";
+   form.dataset.mode=mode;
+   backdrop.classList.add("open");
+   setTimeout(()=>form.elements[isNew?"agendaName":"eventTitle"].focus(),250);
+ }
+ function closePage(){backdrop.classList.remove("open")}
+ backdrop.querySelector(".agenda-close").onclick=closePage;
+ backdrop.querySelector("[data-cancel]").onclick=closePage;
+ backdrop.addEventListener("click",e=>{if(e.target===backdrop)closePage()});
+ document.addEventListener("keydown",e=>{if(e.key==="Escape")closePage()});
+ form.onsubmit=e=>{
+   e.preventDefault();
+   const mode=form.dataset.mode, title=form.elements.eventTitle.value.trim(), date=form.elements.eventDate.value||selectedISO();
+   let agenda=activeAgenda();
+   if(mode==="new"){
+     agenda={id:"ag-"+Date.now(),name:form.elements.agendaName.value.trim(),color:form.elements.agendaColor.value,events:[]};
+     agendas.push(agenda);activeId=agenda.id;
+   }
+   if(!agenda){alert("Crée d’abord un agenda.");return}
+   if(title)agenda.events.push({id:"ev-"+Date.now(),title,date,time:form.elements.eventTime.value,description:form.elements.eventDesc.value.trim()});
+   persist();closePage();refreshTools();render();
+ };
+ const tools=document.createElement("div");tools.className="agenda-tools";tools.innerHTML='<select aria-label="Choisir un agenda"><option value="all">Tous les agendas</option></select><button type="button" data-new>＋ Créer un agenda</button><button type="button" data-event>＋ Ajouter une note</button>';
+ $("#td").insertAdjacentElement("afterend",tools);
+ const picker=tools.querySelector("select");
+ function refreshTools(){
+   picker.innerHTML='<option value="all">Tous les agendas</option>'+agendas.map(a=>'<option value="'+a.id.replace(/"/g,"")+'">'+a.name.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</option>').join("");
+   picker.value=activeId;
+   tools.querySelector("[data-event]").disabled=!agendas.length;
+ }
+ picker.onchange=()=>{activeId=picker.value;render()};
+ tools.querySelector("[data-new]").onclick=()=>openPage("new");
+ tools.querySelector("[data-event]").onclick=()=>{if(!agendas.length){openPage("new");return}openPage("event")};
+ function todaysEvents(){
+   return agendas.filter(a=>activeId==="all"||a.id===activeId).flatMap(a=>(a.events||[]).filter(e=>e.date===selectedISO()).map(e=>({...e,agenda:a.name,color:a.color})));
+ }
+ const baseRender=render;
+ render=function(){
+   baseRender();
+   document.querySelectorAll(".c").forEach(cell=>{
+     const k=cell.dataset.k, bits=k.split("-"), date=iso(+bits[0],+bits[1],+bits[2]);
+     const has=agendas.some(a=>(activeId==="all"||a.id===activeId)&&(a.events||[]).some(e=>e.date===date));
+     if(has){const dot=document.createElement("i");dot.className="event-dot";cell.appendChild(dot)}
+   });
+   const ev=todaysEvents(), area=$("#dt");
+   let block='<div class="event-list"><h3>Mes notes et rendez-vous</h3>';
+   if(!ev.length)block+='<p style="color:var(--mut);font-size:12px">Aucun événement inscrit pour cette date.</p>';
+   ev.forEach(e=>{block+='<div class="event-item" style="--event-color:'+e.color+'"><div><b>'+e.title.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</b><small>'+e.agenda+(e.time?" · "+e.time:"")+'</small>'+(e.description?'<div style="font-size:12px;margin-top:4px">'+e.description.replace(/[&<>"]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]))+'</div>':"")+'</div></div>'});
+   area.insertAdjacentHTML("beforeend",block+"</div>");
+ };
+ refreshTools();render();
+})();
+</script>
+
 </body>
 </html>
