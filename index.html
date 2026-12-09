@@ -29,7 +29,7 @@ body {
   min-height: 100vh;
   color: var(--ink);
   font: 14px/1.5 Inter, system-ui, sans-serif;
-  background: url("ecran Egyptien 2.jpeg") center center / cover fixed no-repeat;
+  background: url("ecran egyptien.jpeg") center center / cover fixed no-repeat;
   background-color: #030408;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
@@ -350,10 +350,19 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
 .agenda-page{background:transparent;box-shadow:none}
 .agenda-form input,.agenda-form textarea,.agenda-form select,.agenda-form button,.agenda-form button.primary{background:transparent}
 .pg,.cap,.agenda-tools,.agenda-page{text-shadow:0 1px 4px rgba(0,0,0,.85)}
+.page-turn{position:fixed;inset:0;z-index:2000;border:3px solid #e0b873;border-radius:8px;transform-origin:left center;animation:pageTurnOut .7s ease-in forwards}
+@keyframes pageTurnOut{to{transform:perspective(1600px) rotateY(-100deg);opacity:.1}}
+@media (prefers-reduced-motion:reduce){.page-turn{animation-duration:.01s}}
+#fx i.st{width:auto;height:auto;border-radius:0;background:none;box-shadow:none;font-style:normal;line-height:1;color:#fce8b2;text-shadow:0 0 8px #e0b873,0 0 16px rgba(224,184,115,.6)}
+#fx i.st::before{content:"✦"}
+.scarab{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;width:58px;height:58px;z-index:5;pointer-events:none;filter:drop-shadow(0 0 8px rgba(224,184,115,.85));animation:scarabGlow 4s ease-in-out infinite alternate}
+@keyframes scarabGlow{from{filter:drop-shadow(0 0 4px rgba(224,184,115,.6))}to{filter:drop-shadow(0 0 12px rgba(252,232,178,.95))}}
+@media(max-width:520px){.scarab{width:44px;height:44px;left:8px}}
 </style>
 </head>
 <body>
 <div class="win" aria-hidden="true"></div>
+<div class="scarab" aria-hidden="true"><svg viewBox="0 0 100 100" width="100%" height="100%"><defs><linearGradient id="scg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fce8b2"/><stop offset=".5" stop-color="#e0b873"/><stop offset="1" stop-color="#8a6a2a"/></linearGradient></defs><g stroke="#8a6a2a" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M30 44 L10 36 M28 58 L7 60 M32 74 L14 90 M70 44 L90 36 M72 58 L93 60 M68 74 L86 90"/><path d="M42 14 L36 4 M58 14 L64 4"/></g><g fill="url(#scg)" stroke="#8a6a2a" stroke-width="2"><ellipse cx="50" cy="22" rx="15" ry="10"/><ellipse cx="50" cy="40" rx="20" ry="10"/><path d="M50 48 C22 50 20 84 50 96 C80 84 78 50 50 48 Z"/></g><path d="M50 48 L50 95 M50 60 C38 62 32 72 33 82 M50 60 C62 62 68 72 67 82" stroke="#8a6a2a" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="50" cy="22" r="2.4" fill="#4df0ff"/></svg></div>
 <div id="fx" aria-hidden="true"></div>
 <main>
 <div class="holo">
@@ -442,7 +451,7 @@ function cell(y,m,d,ot){var dt=new Date(y,m,d),Y=dt.getFullYear(),M=dt.getMonth(
 $("#pv").onclick=function(){vm--;if(vm<0){vm=11;vy--}render()};
 $("#nx").onclick=function(){vm++;if(vm>11){vm=0;vy++}render()};
 $("#td").onclick=function(){var t=new Date();sel={y:t.getFullYear(),m:t.getMonth(),d:t.getDate()};vy=sel.y;vm=sel.m;render()};
-(function(){var f=$("#fx"),h="";for(var i=0;i<26;i++){var s=2+Math.random()*3;h+='<i class="'+(i%3?"":"g")+'" style="left:'+(Math.random()*100).toFixed(1)+"%;width:"+s+"px;height:"+s+"px;animation-duration:"+(10+Math.random()*14).toFixed(1)+"s;animation-delay:-"+(Math.random()*20).toFixed(1)+'s"></i>'}f.innerHTML=h})();
+(function(){var f=$("#fx"),h="";for(var i=0;i<56;i++){var s=2+Math.random()*3;h+='<i class="'+(i%3?"":"g")+'" style="left:'+(Math.random()*100).toFixed(1)+"%;width:"+s+"px;height:"+s+"px;animation-duration:"+(10+Math.random()*14).toFixed(1)+"s;animation-delay:-"+(Math.random()*20).toFixed(1)+'s"></i>'}for(var j=0;j<24;j++){h+='<i class="st" style="left:'+(Math.random()*100).toFixed(1)+"%;font-size:"+(8+Math.random()*10).toFixed(0)+"px;animation-duration:"+(12+Math.random()*16).toFixed(1)+"s;animation-delay:-"+(Math.random()*26).toFixed(1)+'s"></i>'}f.innerHTML=h})();
 render();
 </script>
 
@@ -502,8 +511,9 @@ render();
    tools.querySelector("[data-event]").disabled=!agendas.length;
  }
  picker.onchange=()=>{activeId=picker.value;render()};
- tools.querySelector("[data-new]").onclick=()=>openPage("new");
- tools.querySelector("[data-event]").onclick=()=>{if(!agendas.length){openPage("new");return}openPage("event")};
+ function goPage(u){const t=document.createElement("div");t.className="page-turn";document.body.appendChild(t);setTimeout(()=>{location.href=u},700)}
+  tools.querySelector("[data-new]").onclick=()=>goPage("agenda.html?new=1");
+ tools.querySelector("[data-event]").onclick=()=>{goPage(agendas.length?"agenda.html?id="+encodeURIComponent(activeId==="all"?agendas[0].id:activeId)+"&date="+selectedISO():"agenda.html?new=1")};
  function todaysEvents(){
    return agendas.filter(a=>activeId==="all"||a.id===activeId).flatMap(a=>(a.events||[]).filter(e=>e.date===selectedISO()).map(e=>({...e,agenda:a.name,color:a.color})));
  }
