@@ -442,6 +442,7 @@ render();
  document.body.appendChild(backdrop);
  const form=backdrop.querySelector("form");
  function openPage(mode){
+   if(mode==="event"&&activeId==="all"&&agendas.length)activeId=agendas[0].id;
    const isNew=mode==="new", a=activeAgenda();
    $("#agendaPageTitle").textContent=isNew?"Créer un nouvel agenda":"Ajouter une note à l’agenda";
    backdrop.querySelector(".intro").textContent=isNew?"La page est tournée : donne un nom à ton nouvel agenda et inscris tes premières notes.":"Écris ton rendez-vous ou ta note sur cette page de ton agenda.";
