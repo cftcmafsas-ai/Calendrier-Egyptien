@@ -29,7 +29,7 @@ body {
   min-height: 100vh;
   color: var(--ink);
   font: 14px/1.5 Inter, system-ui, sans-serif;
-  background: linear-gradient(rgba(3, 6, 14, 0.32), rgba(3, 6, 14, 0.48)), url("ecran egyptien.jpeg") center center / cover fixed no-repeat;
+  background: url("ecran egyptien.jpeg") center center / cover fixed no-repeat;
   background-color: #030408;
   overflow-x: hidden;
   -webkit-font-smoothing: antialiased;
@@ -333,6 +333,23 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
 .agenda-close{position:absolute;right:14px;top:12px;border:1px solid var(--bd);border-radius:50%;width:34px;height:34px;background:transparent;color:var(--gl);font-size:20px}
 @media(max-width:520px){.agenda-tools{gap:6px}.agenda-tools button{flex:1}.agenda-page{padding:26px 18px 20px}.agenda-page h2{font-size:18px}}
 
+
+/* --- TRANSPARENCE TOTALE : le fond d'écran se voit derrière tous les cadres --- */
+.cover{background:transparent;box-shadow:inset 0 0 0 6px rgba(224,184,115,.5)}
+.pg{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+.L::after,.R::after{background:none}
+.scanline{display:none}
+.cap{background:transparent;backdrop-filter:none;box-shadow:none}
+.c,.c:hover,.c.td,.c.sl{background:transparent;box-shadow:none}
+.c::after{display:none}
+.int,.s,.s.pe,.s.sh,.al span,.epa,.epa.on{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
+.agenda-tools,.agenda-tools select,.agenda-tools input,.agenda-tools button,.event-item{background:transparent}
+.agenda-tools button:hover{box-shadow:none}
+.agenda-tools button[data-new]{background:linear-gradient(120deg,#8a642d,#d9b36f);color:#101729;font-weight:700;border-color:var(--gold)}
+.agenda-backdrop{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
+.agenda-page{background:transparent;box-shadow:none}
+.agenda-form input,.agenda-form textarea,.agenda-form select,.agenda-form button,.agenda-form button.primary{background:transparent}
+.pg,.cap,.agenda-tools,.agenda-page{text-shadow:0 1px 4px rgba(0,0,0,.85)}
 </style>
 </head>
 <body>
