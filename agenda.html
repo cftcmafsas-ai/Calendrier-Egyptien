@@ -1,0 +1,121 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Mes agendas – Calendrier égyptien</title>
+<link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@500;700&family=Inter:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--gold:#e0b873;--gl:#fce8b2;--cy:#4df0ff;--ink:#f0f7ff;--mut:#8ca3c0;--bd:rgba(224,184,115,.7);box-sizing:border-box}
+*{box-sizing:border-box}
+html{scroll-padding-top:env(safe-area-inset-top,0px)}
+body{margin:0;min-height:100vh;padding:env(safe-area-inset-top,0px) 0 env(safe-area-inset-bottom,0px);background:#03060e url("ecran egyptien.jpeg") center center / cover fixed no-repeat;color:var(--ink);font-family:Inter,system-ui,sans-serif;text-shadow:0 1px 4px rgba(0,0,0,.85);overflow-x:hidden}
+header{text-align:center;padding:22px 12px 4px}
+header div{font-size:30px;color:var(--gold)}
+h1{margin:2px 0;font:700 clamp(20px,4vw,30px) Cinzel,Georgia,serif;color:var(--gl);letter-spacing:.06em}
+.book{max-width:1020px;margin:16px auto 40px;padding:0 12px;display:grid;grid-template-columns:1fr 50px 1fr}
+.pg{position:relative;min-height:560px;padding:24px 22px 28px;border:1.5px solid var(--bd);border-radius:8px;outline:1px solid rgba(224,184,115,.2);outline-offset:-8px;background:transparent}
+.right{transform-origin:left center}
+.right.turn{animation:openPage .9s ease-out}
+@keyframes openPage{from{transform:perspective(1600px) rotateY(-90deg);opacity:.2}to{transform:perspective(1600px) rotateY(0);opacity:1}}
+.page-turn{position:fixed;inset:0;z-index:2000;border:3px solid var(--gold);border-radius:8px;transform-origin:left center;animation:turnOut .7s ease-in forwards}
+@keyframes turnOut{to{transform:perspective(1600px) rotateY(-100deg);opacity:.1}}
+.rings{background:radial-gradient(ellipse 21px 8px at 50% 50%,transparent 52%,#fce8b2 58%,#8a6a2a 78%,transparent 82%) 0 0/100% 62px repeat-y}
+h2{margin:0 0 12px;font:700 19px Cinzel,Georgia,serif;color:var(--gl);padding-bottom:8px;border-bottom:1px solid rgba(224,184,115,.4)}
+button,.btn{font:inherit;cursor:pointer;color:var(--gl);background:transparent;border:1px solid transparent;border-radius:8px;padding:8px 12px;text-decoration:none;display:inline-block;text-shadow:inherit}
+button:hover,.btn:hover{border-color:var(--cy)}
+.primary{background:linear-gradient(120deg,#8a642d,#d9b36f);color:#101729;font-weight:700;border-color:var(--gold);text-shadow:none;width:100%;padding:11px;margin:0 0 12px;text-align:center}
+.primary:hover{background:linear-gradient(120deg,#b78e4c,#fce8b2);border-color:var(--gold)}
+.back{border-color:var(--bd);margin-bottom:12px}
+input,textarea{font:inherit;color:var(--ink);background:transparent;border:0;border-bottom:1px solid rgba(224,184,115,.5);border-radius:0;padding:8px 6px;width:100%;text-shadow:inherit}
+input:focus,textarea:focus{outline:2px solid var(--cy)}
+input[type=color]{width:56px;height:36px;padding:2px;border:1px solid var(--bd);border-radius:6px}
+textarea{min-height:140px;resize:vertical;line-height:1.5;border:1px solid rgba(224,184,115,.4);border-radius:8px}
+label{display:block;margin:14px 0 4px;font-size:13px;color:var(--gl)}
+.ag{display:flex;align-items:center;gap:8px;padding:9px 10px;border:1px solid transparent;border-radius:8px;color:var(--ink);text-decoration:none;cursor:pointer}
+.ag:hover{border-color:rgba(224,184,115,.5)}
+.ag.act{border-color:var(--cy)}
+.ag i{width:10px;height:10px;border-radius:50%;flex:none}.ag span{flex:1}.ag small{color:var(--mut)}
+.mut{color:var(--mut);font-style:italic;font-size:14px}
+.title{font:700 22px Cinzel,Georgia,serif;color:var(--gl)}
+.row{display:grid;grid-template-columns:140px 100px 1fr;gap:8px}
+.ev{display:flex;gap:10px;align-items:flex-start;margin:8px 0;padding:8px 10px;border:1px solid rgba(77,240,255,.22);border-left:3px solid var(--c,var(--cy));border-radius:8px}
+.ev div{flex:1}.ev b{color:#fff}.ev small{display:block;color:var(--mut)}
+.x{padding:2px 8px;color:var(--mut)}
+.saved{font-size:12px;color:var(--mut);opacity:0;transition:opacity .3s;margin-left:8px}.saved.on{opacity:1}
+.danger{margin-top:22px;color:var(--mut);font-size:13px;border-color:rgba(224,184,115,.3)}
+@media (max-width:760px){.book{grid-template-columns:1fr}.rings{height:32px;margin:8px 0;background:radial-gradient(ellipse 10px 21px at 50% 50%,transparent 52%,#fce8b2 58%,#8a6a2a 78%,transparent 82%) 0 0/58px 100% repeat-x}.pg{min-height:0}.row{grid-template-columns:1fr 1fr}.row input:last-child{grid-column:1/-1}}
+@media (prefers-reduced-motion:reduce){.right.turn,.page-turn{animation-duration:.01s}}
+</style>
+</head>
+<body>
+<header><div>☥︎</div><h1>Mes agendas sacrés</h1></header>
+<main class="book">
+  <section class="pg" id="left"></section>
+  <div class="rings" aria-hidden="true"></div>
+  <section class="pg right turn" id="right"></section>
+</main>
+<script>
+(function(){
+var KEY="calendrier-egyptien-agendas-v1",agendas=[],blocked=false;
+try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(Array.isArray(p))agendas=p;else blocked=true}}catch(e){blocked=true}
+var q=new URLSearchParams(location.search),curId=q.get("id"),isNew=q.get("new")==="1",defDate=q.get("date")||today(),saveT;
+function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
+function $(s){return document.querySelector(s)}
+function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
+function fmt(d){if(!d)return"";var x=new Date(d+"T00:00:00");return isNaN(x)?d:x.toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"})}
+function save(){if(blocked)return false;try{localStorage.setItem(KEY,JSON.stringify(agendas));return true}catch(e){blocked=true;return false}}
+function cur(){return agendas.find(function(a){return a.id===curId})}
+function go(url){var t=document.createElement("div");t.className="page-turn";document.body.appendChild(t);setTimeout(function(){location.href=url},700)}
+function flip(){var r=$("#right");r.classList.remove("turn");void r.offsetWidth;r.classList.add("turn")}
+function savedFlash(){var s=$("#saved");if(s){s.classList.add("on");setTimeout(function(){s.classList.remove("on")},1200)}}
+function renderLeft(){
+  var h='<a class="btn back" href="index.html" data-go="index.html">← Retour au calendrier</a><h2>Mes agendas</h2><button class="primary" id="bnew">✦ Créer un agenda</button>';
+  h+=agendas.length?agendas.map(function(a){return'<a class="ag'+(a.id===curId&&!isNew?' act':'')+'" href="agenda.html?id='+encodeURIComponent(a.id)+'" data-go="agenda.html?id='+encodeURIComponent(a.id)+'"><i style="background:'+esc(a.color||"#4df0ff")+'"></i><span>'+esc(a.name)+'</span><small>'+(a.events||[]).length+'</small></a>'}).join(""):'<p class="mut">Aucun agenda pour l’instant.</p>';
+  if(blocked)h+='<p class="mut">L’enregistrement est indisponible sur ce navigateur : tes notes ne seront pas gardées.</p>';
+  $("#left").innerHTML=h;
+}
+function renderRight(){
+  var r=$("#right"),a=cur();
+  if(isNew){
+    r.innerHTML='<h2>Nouvel agenda</h2><p class="mut">Une page vierge t’attend. Donne-lui un nom et une couleur.</p><label for="nn">Nom de l’agenda</label><input id="nn" maxlength="60" placeholder="Ex. Personnel, famille, travail…"><label for="nc">Couleur</label><input id="nc" type="color" value="#4df0ff"><p><button class="primary" id="mk" style="margin-top:20px">Créer cet agenda</button></p>';
+    $("#nn").focus();
+    $("#nn").onkeydown=function(e){if(e.key==="Enter")$("#mk").click()};
+    $("#mk").onclick=function(){
+      var n=$("#nn").value.trim();if(!n){$("#nn").focus();return}
+      var ag={id:"ag-"+Date.now(),name:n,color:$("#nc").value,notes:"",events:[]};
+      agendas.push(ag);save();curId=ag.id;isNew=false;
+      history.replaceState(null,"","agenda.html?id="+encodeURIComponent(ag.id));
+      renderLeft();renderRight();flip();
+    };
+    return;
+  }
+  if(!a){r.innerHTML='<h2>Page vierge</h2><p class="mut">'+(agendas.length?'Choisis un agenda dans le sommaire.':'Crée ton premier agenda avec le bouton doré.')+'</p>';return}
+  if(!Array.isArray(a.events))a.events=[];
+  var ev=a.events.slice().sort(function(x,y){return((x.date||"")+(x.time||"")).localeCompare((y.date||"")+(y.time||""))});
+  r.innerHTML='<input class="title" id="an" maxlength="60" value="'+esc(a.name)+'" aria-label="Nom de l’agenda">'
+  +'<label for="nt">Notes <span class="saved" id="saved">Enregistré ✓</span></label><textarea id="nt" placeholder="Écris ici…">'+esc(a.notes||"")+'</textarea>'
+  +'<h2 style="margin-top:22px">Rendez-vous</h2><div class="row"><input type="date" id="ed" value="'+esc(defDate)+'"><input type="time" id="et"><input id="ex" maxlength="100" placeholder="Rendez-vous ou note…"></div>'
+  +'<input id="ey" maxlength="300" placeholder="Détails (facultatif)" style="margin-top:8px"><p><button class="primary" id="ea" style="margin-top:10px">Ajouter</button></p><div id="el">'
+  +(ev.length?ev.map(function(e){return'<div class="ev" style="--c:'+esc(a.color||"#4df0ff")+'"><div><b>'+esc(e.title)+'</b><small>'+fmt(e.date)+(e.time?" · "+esc(e.time):"")+'</small>'+(e.description?'<small>'+esc(e.description)+'</small>':"")+'</div><button class="x" data-d="'+esc(e.id)+'" title="Supprimer">✕</button></div>'}).join(""):'<p class="mut">Aucun rendez-vous.</p>')
+  +'</div><button class="danger" id="del">Supprimer cet agenda</button>';
+  $("#an").oninput=function(e){a.name=e.target.value||"Sans nom";save();renderLeft()};
+  $("#nt").oninput=function(e){a.notes=e.target.value;clearTimeout(saveT);saveT=setTimeout(function(){if(save())savedFlash()},400)};
+  $("#ea").onclick=function(){var t=$("#ex").value.trim();if(!t){$("#ex").focus();return}a.events.push({id:"ev-"+Date.now(),title:t,date:$("#ed").value||today(),time:$("#et").value,description:$("#ey").value.trim()});save();renderLeft();renderRight()};
+  $("#ex").onkeydown=function(e){if(e.key==="Enter")$("#ea").click()};
+  $("#el").onclick=function(e){var d=e.target.getAttribute("data-d");if(d){a.events=a.events.filter(function(x){return x.id!==d});save();renderLeft();renderRight()}};
+  var del=$("#del");del.onclick=function(){
+    if(del.getAttribute("data-s")!=="1"){del.setAttribute("data-s","1");del.textContent="Confirmer la suppression ?";return}
+    agendas=agendas.filter(function(x){return x.id!==a.id});save();curId=null;history.replaceState(null,"","agenda.html");renderLeft();renderRight();flip();
+  };
+}
+document.addEventListener("click",function(e){
+  var a=e.target.closest("[data-go]");
+  if(a){e.preventDefault();go(a.getAttribute("data-go"));return}
+  if(e.target.id==="bnew"){go("agenda.html?new=1")}
+});
+renderLeft();renderRight();
+})();
+</script>
+</body>
+</html>
