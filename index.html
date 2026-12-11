@@ -358,6 +358,35 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
 .scarab{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;width:58px;height:58px;z-index:5;pointer-events:none;filter:drop-shadow(0 0 8px rgba(224,184,115,.85));animation:scarabGlow 4s ease-in-out infinite alternate}
 @keyframes scarabGlow{from{filter:drop-shadow(0 0 4px rgba(224,184,115,.6))}to{filter:drop-shadow(0 0 12px rgba(252,232,178,.95))}}
 @media(max-width:520px){.scarab{width:44px;height:44px;left:8px}}
+
+/* TRANSPARENCE TOTALE — le fond d’écran doit rester visible partout */
+:root { --glass-bg: transparent !important; }
+.cover, .pg, .cap, .bt, .today, .c, .int, .s, .al span, .epa,
+.agenda-tools, .agenda-tools select, .agenda-tools button, .agenda-tools input,
+.event-item, .agenda-page, .agenda-form, .agenda-form label,
+.agenda-form input, .agenda-form select, .agenda-form textarea,
+.agenda-close, .form-actions button, .agenda-backdrop {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.cover {
+  box-shadow: none !important;
+}
+.pg, .pg:hover {
+  box-shadow: none !important;
+}
+.pg::after, .L::after, .R::after { background: transparent !important; }
+.c, .c:hover, .c.td, .c.sl { background: transparent !important; }
+.s, .s.pe, .s.sh, .s.on, .s.pe.on, .s.sh.on { background: transparent !important; }
+.epa, .epa.on, .int { background: transparent !important; }
+.agenda-backdrop { background: transparent !important; }
+.agenda-page {
+  box-shadow: none !important;
+}
+
 </style>
 </head>
 <body>
