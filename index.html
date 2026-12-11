@@ -632,7 +632,7 @@ import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 const db=createClient('https://lsvfgknxxbhpsgptfxwt.supabase.co','sb_publishable_EOu9Iteyr3zDCkWOMGzSUA_-6SM04ZM',{auth:{storage:sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const APP='mon-univers-agenda',OWNER_ORIGINS=['https://mon-univers.rodolphetorrestirado.com','https://www.mon-univers.rodolphetorrestirado.com'];
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let user=null,agendas=[],activeId='all',busy=false,autoSaveTimer=null,autoSaveRunning=false,autoSavePending=false,autoSaveLastError='';
+let user=null,agendas=[],activeId='all',busy=false,autoSaveTimer=null,autoSavePromise=null,autoSaveDirty=false,autoSaveRevision=0,autoSaveLastError='';
 async function requestParentSession(){
  if(window.parent===window)return null;
  return await new Promise(resolve=>{
@@ -661,9 +661,15 @@ async function persistAgenda(a){
  if(!user)throw new Error('Connexion à Mon Univers requise.');
  const payload={name:a.name,color:a.color,events:Array.isArray(a.events)?a.events:[]};
  let r;
- if(a._recordId)r=await db.from('app_records').update({payload,updated_at:new Date().toISOString()}).eq('owner_id',user.id).eq('app_slug',APP).eq('module_key','agendas').eq('record_key',a.id).select('id').single();
- else r=await db.from('app_records').insert({owner_id:user.id,app_slug:APP,module_key:'agendas',record_key:a.id,payload}).select('id').single();
- if(r.error)throw r.error;a._recordId=r.data.id;
+ if(a._recordId){
+  r=await db.from('app_records').update({payload,updated_at:new Date().toISOString()}).eq('id',a._recordId).eq('owner_id',user.id).eq('app_slug',APP).eq('module_key','agendas').select('id').maybeSingle();
+  if(r.error)throw r.error;
+  if(!r.data)throw new Error('Agenda introuvable dans Mon Univers : aucune ligne n’a été mise à jour.');
+ }else{
+  r=await db.from('app_records').insert({owner_id:user.id,app_slug:APP,module_key:'agendas',record_key:a.id,payload}).select('id').single();
+  if(r.error)throw r.error;
+ }
+ a._recordId=r.data.id;
 }
 async function deleteAgenda(a){
  const r=await db.from('app_records').delete().eq('owner_id',user.id).eq('app_slug',APP).eq('module_key','agendas').eq('record_key',a.id);
@@ -711,9 +717,9 @@ function openPage(mode,eventId){
  form.elements.agendaName.required=isNew||isAgendaEdit;form.elements.agendaName.value=(isAgendaEdit?a?.name:'')||'';form.elements.agendaColor.value=(isAgendaEdit?a?.color:'#4df0ff')||'#4df0ff';
  ['eventNatural','eventTitle','eventKind','eventPriority','eventDuration','eventDate','eventTime','eventRepeat','eventReminder','eventDesc','eventFiles'].forEach(n=>form.elements[n].closest('label').style.display=isAgendaEdit?'none':'grid');form.querySelector('.suggested-slots').style.display=isAgendaEdit?'none':'block';
  form.elements.eventTitle.value=ev?.title||'';form.elements.eventNatural.value='';form.elements.eventKind.value=ev?.kind||'event';form.elements.eventPriority.value=ev?.priority||'normal';form.elements.eventDuration.value=String(ev?.duration||60);form.elements.eventDate.value=ev?.date||selectedISO();form.elements.eventTime.value=ev?.time||'';form.querySelector('.suggested-slots').innerHTML='';form.elements.eventRepeat.value=ev?.repeat||'none';form.elements.eventReminder.value=String(ev?.reminder??'none');form.elements.eventDesc.value=ev?.description||'';form.elements.eventFiles.value='';
- form.dataset.mode=mode;form.dataset.eventId=eventId||'';form.dataset.autosaveAgendaId='';form.dataset.autosaveEventId='';form.dataset.autosaved='0';const autoStatus=form.querySelector('.autosave-status');if(autoStatus)autoStatus.textContent='Les modifications seront enregistrées automatiquement dans Mon Univers.';showAttachments(ev||{attachments:[]});renderDayPage();agendaSpread.classList.add('open');bookPages.classList.add('agenda-spread-open');agendaSpread.style.display='grid';agendaSpread.style.minHeight='620px';requestAnimationFrame(()=>{const spreadHeight=Math.max(620,agendaPage.scrollHeight,dayPage.scrollHeight);agendaSpread.style.minHeight=spreadHeight+'px';});agendaPage.scrollTop=0;setTimeout(()=>form.elements[isNew||isAgendaEdit?'agendaName':'eventTitle'].focus(),350);
+ clearTimeout(autoSaveTimer);autoSaveDirty=false;autoSaveRevision++;autoSaveLastError='';form.dataset.mode=mode;form.dataset.eventId=eventId||'';form.dataset.autosaveAgendaId='';form.dataset.autosaveEventId='';form.dataset.autosaved='0';const autoStatus=form.querySelector('.autosave-status');if(autoStatus)autoStatus.textContent='Les modifications seront enregistrées automatiquement dans Mon Univers.';showAttachments(ev||{attachments:[]});renderDayPage();agendaSpread.classList.add('open');bookPages.classList.add('agenda-spread-open');agendaSpread.style.display='grid';agendaSpread.style.minHeight='620px';requestAnimationFrame(()=>{const spreadHeight=Math.max(620,agendaPage.scrollHeight,dayPage.scrollHeight);agendaSpread.style.minHeight=spreadHeight+'px';});agendaPage.scrollTop=0;setTimeout(()=>form.elements[isNew||isAgendaEdit?'agendaName':'eventTitle'].focus(),350);
 }
-async function closePage(){clearTimeout(autoSaveTimer);if(user&&form.dataset.mode&&form.dataset.autosaved!=='1'){await autoSaveNow();if(autoSaveLastError){alert('Les modifications ne sont pas encore enregistrées dans Mon Univers : '+autoSaveLastError);return;}}agendaSpread.classList.remove('open');agendaSpread.style.display='none';bookPages.classList.remove('agenda-spread-open');calendarPage.classList.remove('agenda-open')}
+async function closePage(){clearTimeout(autoSaveTimer);if(user&&form.dataset.mode&&autoSaveDirty){await autoSaveNow();if(autoSaveLastError||autoSaveDirty){alert('Les modifications ne sont pas encore enregistrées dans Mon Univers : '+(autoSaveLastError||'sauvegarde en attente'));return;}}agendaSpread.classList.remove('open');agendaSpread.style.display='none';bookPages.classList.remove('agenda-spread-open');calendarPage.classList.remove('agenda-open')}
 agendaPage.querySelector('.agenda-close').onclick=closePage;agendaPage.querySelector('[data-cancel]').onclick=closePage;document.addEventListener('keydown',e=>{if(e.key==='Escape')closePage()});
 form.onsubmit=async e=>{
  e.preventDefault();if(busy)return;busy=true;const submit=form.querySelector('[type=submit]');submit.disabled=true;
@@ -721,8 +727,8 @@ form.onsubmit=async e=>{
   const mode=form.dataset.mode;
   if(!form.elements.agendaName.value.trim()&&(mode==='new'||mode==='edit-agenda'))throw new Error('Donnez un nom à votre agenda avant de l’enregistrer.');
   if((mode==='event'||mode==='edit-event')&&!form.elements.eventTitle.value.trim())throw new Error('Ajoutez un titre au rendez-vous ou à la tâche.');
-  autoSaveLastError='';await autoSaveNow();
-  if(autoSaveLastError)throw new Error(autoSaveLastError);
+  autoSaveDirty=true;autoSaveRevision++;autoSaveLastError='';await autoSaveNow();
+  if(autoSaveLastError||autoSaveDirty)throw new Error(autoSaveLastError||'La sauvegarde automatique est toujours en attente.');
   const a=activeAgenda();if(!a)throw new Error('Aucun agenda n’a été confirmé dans Mon Univers.');
   if((mode==='new'||mode==='event'||mode==='edit-event')&&form.elements.eventTitle.value.trim()){
    const ev=mode==='edit-event'?a.events.find(x=>x.id===form.dataset.eventId):a.events.find(x=>x.id===form.dataset.autosaveEventId);
@@ -735,48 +741,42 @@ form.onsubmit=async e=>{
 };
 
 async function autoSaveNow(){
- if(!user||!form.dataset.mode||!agendaSpread.classList.contains('open'))return;
- if(autoSaveRunning){autoSavePending=true;return;}
- const mode=form.dataset.mode,title=form.elements.eventTitle.value.trim(),date=form.elements.eventDate.value||selectedISO();
- if((mode==='new'||mode==='edit-agenda')&&!form.elements.agendaName.value.trim())return;
- if((mode==='event'||mode==='edit-event')&&!title)return;
- autoSaveRunning=true;
- try{
-  let a;
-  if(mode==='new'){
-   a=agendas.find(x=>x.id===form.dataset.autosaveAgendaId);
-   if(!a)a={id:'ag-'+crypto.randomUUID(),name:form.elements.agendaName.value.trim(),color:form.elements.agendaColor.value,events:[]};
-  }else a=activeAgenda();
-  if(!a)throw new Error('Choisis un agenda avant de saisir un rendez-vous.');
-  if(mode==='new'||mode==='edit-agenda'){a.name=form.elements.agendaName.value.trim();a.color=form.elements.agendaColor.value;}
-  let ev=null;
-  if(mode==='new'||mode==='event'||mode==='edit-event'){
-   if(title){
-    ev=mode==='edit-event'?a.events.find(x=>x.id===form.dataset.eventId):a.events.find(x=>x.id===form.dataset.autosaveEventId);
-    if(!ev){ev={id:'ev-'+crypto.randomUUID(),attachments:[]};a.events.push(ev);}
-    Object.assign(ev,{title,date,time:form.elements.eventTime.value,kind:form.elements.eventKind.value,priority:form.elements.eventPriority.value,duration:Math.max(15,Math.min(480,Number(form.elements.eventDuration.value)||60)),location:form.elements.eventLocation.value.trim(),repeat:form.elements.eventRepeat.value,reminder:form.elements.eventReminder.value,description:form.elements.eventDesc.value.trim()});
-    if(mode!=='edit-event')form.dataset.autosaveEventId=ev.id;
+ clearTimeout(autoSaveTimer);
+ if(!user){autoSaveLastError='Connexion à Mon Univers requise.';const status=form.querySelector('.autosave-status');if(status)status.textContent='Enregistrement impossible : '+autoSaveLastError;return false;}
+ if(!form.dataset.mode||!agendaSpread.classList.contains('open'))return true;
+ if(autoSavePromise){await autoSavePromise;if(autoSaveDirty)return autoSaveNow();return !autoSaveLastError;}
+ autoSavePromise=(async()=>{
+  while(autoSaveDirty){
+   const revision=autoSaveRevision,mode=form.dataset.mode,title=form.elements.eventTitle.value.trim();
+   autoSaveDirty=false;
+   if((mode==='new'||mode==='edit-agenda')&&!form.elements.agendaName.value.trim())return;
+   if((mode==='event'||mode==='edit-event')&&!title)return;
+   let a;
+   if(mode==='new'){a=agendas.find(x=>x.id===form.dataset.autosaveAgendaId);if(!a)a={id:'ag-'+crypto.randomUUID(),name:form.elements.agendaName.value.trim(),color:form.elements.agendaColor.value,events:[]};}
+   else a=activeAgenda();
+   if(!a)throw new Error('Choisis un agenda avant de saisir un rendez-vous.');
+   if(mode==='new'||mode==='edit-agenda'){a.name=form.elements.agendaName.value.trim();a.color=form.elements.agendaColor.value;}
+   let ev=null;
+   if(mode==='new'||mode==='event'||mode==='edit-event'){
+    if(title){
+     ev=mode==='edit-event'?a.events.find(x=>x.id===form.dataset.eventId):a.events.find(x=>x.id===form.dataset.autosaveEventId);
+     if(!ev){ev={id:'ev-'+crypto.randomUUID(),attachments:[]};a.events.push(ev);}
+     Object.assign(ev,{title,date:form.elements.eventDate.value||selectedISO(),time:form.elements.eventTime.value,kind:form.elements.eventKind.value,priority:form.elements.eventPriority.value,duration:Math.max(15,Math.min(480,Number(form.elements.eventDuration.value)||60)),location:form.elements.eventLocation.value.trim(),repeat:form.elements.eventRepeat.value,reminder:form.elements.eventReminder.value,description:form.elements.eventDesc.value.trim()});
+     if(mode!=='edit-event')form.dataset.autosaveEventId=ev.id;
+    }
    }
+   await persistAgenda(a);
+   if(!agendas.some(x=>x.id===a.id)){agendas.push(a);activeId=a.id;form.dataset.autosaveAgendaId=a.id;refreshTools();}
+   if(ev&&form.elements.eventFiles.files.length){const added=await uploadAttachments(form.elements.eventFiles.files,a.id,ev.id);ev.attachments=[...(ev.attachments||[]),...added];await persistAgenda(a);form.elements.eventFiles.value='';showAttachments(ev);}
+   autoSaveLastError='';if(revision!==autoSaveRevision)autoSaveDirty=true;
+   const status=form.querySelector('.autosave-status');if(status)status.textContent='Enregistré automatiquement dans Mon Univers · '+new Date().toLocaleTimeString(navigator.language||'fr-FR',{hour:'2-digit',minute:'2-digit'});
+   renderDayPage();render();
   }
-  await persistAgenda(a);
-  if(!agendas.some(x=>x.id===a.id)){agendas.push(a);activeId=a.id;form.dataset.autosaveAgendaId=a.id;refreshTools();}
-  if(ev&&form.elements.eventFiles.files.length){
-   const added=await uploadAttachments(form.elements.eventFiles.files,a.id,ev.id);
-   ev.attachments=[...(ev.attachments||[]),...added];
-   await persistAgenda(a);form.elements.eventFiles.value='';showAttachments(ev);
-  }
-  autoSaveLastError='';form.dataset.autosaved='1';
-  const status=form.querySelector('.autosave-status');if(status)status.textContent='Enregistré automatiquement dans Mon Univers · '+new Date().toLocaleTimeString(navigator.language||'fr-FR',{hour:'2-digit',minute:'2-digit'});
-  renderDayPage();render();
- }catch(err){
-  autoSaveLastError=err.message||String(err);
-  const status=form.querySelector('.autosave-status');if(status)status.textContent='Enregistrement non effectué : '+autoSaveLastError;
- }finally{
-  autoSaveRunning=false;
-  if(autoSavePending){autoSavePending=false;autoSaveNow();}
- }
+ })();
+ try{await autoSavePromise;return !autoSaveLastError&&!autoSaveDirty;}
+ catch(err){autoSaveLastError=err.message||String(err);autoSaveDirty=true;const status=form.querySelector('.autosave-status');if(status)status.textContent='Enregistrement non effectué : '+autoSaveLastError;return false;}
+ finally{autoSavePromise=null;}
 }
-
 function parseNaturalEntry(){
  const raw=form.elements.eventNatural.value.trim();if(!raw)return;
  let text=raw,date=new Date(sel.y,sel.m,sel.d),time='';
@@ -805,11 +805,14 @@ form.elements.eventDuration.addEventListener('change',showSuggestedSlots);
 form.elements.eventReminder.addEventListener('change',async()=>{if(form.elements.eventReminder.value!=='none'&&'Notification'in window&&Notification.permission==='default')await Notification.requestPermission();});
 
 function scheduleAutoSave(){
- if(!user)return;const mode=form.dataset.mode;
+ const mode=form.dataset.mode;if(!mode)return;
  if((mode==='new'||mode==='edit-agenda')&&!form.elements.agendaName.value.trim())return;
  if((mode==='event'||mode==='edit-event')&&!form.elements.eventTitle.value.trim())return;
- const status=form.querySelector('.autosave-status');if(status)status.textContent='Modifications en attente…';
- clearTimeout(autoSaveTimer);autoSaveTimer=setTimeout(autoSaveNow,650);
+ autoSaveDirty=true;autoSaveRevision++;
+ const status=form.querySelector('.autosave-status');
+ if(!user){if(status)status.textContent='En attente de la connexion à Mon Univers…';return;}
+ if(status)status.textContent='Modifications en attente…';
+ clearTimeout(autoSaveTimer);autoSaveTimer=setTimeout(()=>{autoSaveNow();},800);
 }
 form.addEventListener('input',scheduleAutoSave);form.addEventListener('change',scheduleAutoSave);
 
