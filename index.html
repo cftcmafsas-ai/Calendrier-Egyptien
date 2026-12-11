@@ -801,8 +801,10 @@ async function checkAgendaReminders(){
  const now=Date.now();
  for(const a of agendas)for(const ev of a.events||[]){
   if(!ev.date||!ev.time||!ev.reminder||ev.reminder==='none')continue;
-  const [y,m,d]=ev.date.split('-').map(Number),[hh,mm]=ev.time.split(':').map(Number);
-  const eventAt=new Date(y,m-1,d,hh,mm).getTime(),lead=ev.reminder==='at'?0:Number(ev.reminder);
+  const [y,m,d]=ev.date.split('-').map(Number),[hh,mm]=ev.time.split(':').map(Number),today=new Date();
+  const occursToday=eventOccursOnDate(ev,iso(today.getFullYear(),today.getMonth(),today.getDate()));
+  if(!occursToday)continue;
+  const eventAt=new Date(today.getFullYear(),today.getMonth(),today.getDate(),hh,mm).getTime(),lead=ev.reminder==='at'?0:Number(ev.reminder);
   if(!Number.isFinite(lead))continue;
   const due=eventAt-lead*60000,key=a.id+':'+ev.id+':'+ev.date+':'+lead;
   if(now>=due&&now<due+60000&&!sentReminderKeys.has(key)){
