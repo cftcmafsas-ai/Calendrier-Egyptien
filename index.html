@@ -453,6 +453,19 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
 /* Pages du livre : fond totalement transparent. */
 .agenda-spread .agenda-day-page,.agenda-spread .agenda-form-page{background:transparent!important;background-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
 .agenda-spread .agenda-day-page .event-item{background:rgba(4,12,29,.28)!important}
+
+/* Les deux pages sont transparentes : le fond du livre reste visible. */
+.agenda-spread .agenda-day-page,
+.agenda-spread .agenda-form-page{
+ background:transparent!important;
+ background-color:transparent!important;
+ box-shadow:none!important;
+ backdrop-filter:none!important;
+ -webkit-backdrop-filter:none!important;
+}
+.agenda-spread .agenda-day-page .event-item{background:rgba(4,12,29,.22)!important}
+.agenda-spread .agenda-day-page .empty-day{background:transparent!important}
+
 </style>
 </head>
 <body>
@@ -663,7 +676,7 @@ function renderDayPage(){
  list.innerHTML=items.length?items.map(e=>'<article class="event-item" style="--event-color:'+esc(e.color)+'"><div><b>'+esc(e.title)+'</b><small>'+esc(e.agenda)+(e.time?' · '+esc(e.time):'')+(e.location?' · '+esc(e.location):'')+'</small>'+(e.description?'<div>'+esc(e.description)+'</div>':'')+'</div><div class="event-actions"><button type="button" data-spread-edit="'+esc(e.id)+'" data-agenda-id="'+esc(e.agendaId)+'">Modifier</button><button type="button" data-spread-delete="'+esc(e.id)+'" data-agenda-id="'+esc(e.agendaId)+'">Supprimer</button></div></article>').join(''):'<div class="empty-day">Aucun rendez-vous ni tâche pour cette journée.<br>Vous pouvez en ajouter sur la page de droite.</div>';
 }
 function openPage(mode,eventId){
- let a=activeAgenda();if((mode==='event'||mode==='edit-event')&&activeId==='all'&&agendas.length){a=agendas[0];if(mode==='edit-event'){activeId=a.id;a=activeAgenda();}}
+ let a=activeAgenda();if((mode==='event'||mode==='edit-event')&&activeId==='all'&&agendas.length){activeId=agendas[0].id;a=activeAgenda();refreshTools();}
  const isNew=mode==='new',isAgendaEdit=mode==='edit-agenda',isEventEdit=mode==='edit-event';
  const ev=isEventEdit?a?.events?.find(x=>x.id===eventId):null;
  if(isEventEdit&&!ev){alert('Ce rendez-vous est introuvable.');return;}
@@ -675,7 +688,7 @@ function openPage(mode,eventId){
  form.elements.eventTitle.value=ev?.title||'';form.elements.eventDate.value=ev?.date||selectedISO();form.elements.eventTime.value=ev?.time||'';form.elements.eventLocation.value=ev?.location||'';form.elements.eventRepeat.value=ev?.repeat||'none';form.elements.eventReminder.value=String(ev?.reminder??'none');form.elements.eventDesc.value=ev?.description||'';form.elements.eventFiles.value='';
  form.dataset.mode=mode;form.dataset.eventId=eventId||'';form.dataset.autosaveAgendaId='';form.dataset.autosaveEventId='';form.dataset.autosaved='0';const autoStatus=form.querySelector('.autosave-status');if(autoStatus)autoStatus.textContent='Les modifications seront enregistrées automatiquement dans Mon Univers.';showAttachments(ev||{attachments:[]});renderDayPage();agendaSpread.classList.add('open');bookPages.classList.add('agenda-spread-open');agendaPage.scrollTop=0;setTimeout(()=>form.elements[isNew||isAgendaEdit?'agendaName':'eventTitle'].focus(),350);
 }
-function closePage(){agendaSpread.classList.remove('open');bookPages.classList.remove('agenda-spread-open');calendarPage.classList.remove('agenda-open')}
+function closePage(){clearTimeout(autoSaveTimer);if(user&&form.dataset.mode&&form.dataset.autosaved!=='1')autoSaveNow();agendaSpread.classList.remove('open');bookPages.classList.remove('agenda-spread-open');calendarPage.classList.remove('agenda-open')}
 agendaPage.querySelector('.agenda-close').onclick=closePage;agendaPage.querySelector('[data-cancel]').onclick=closePage;document.addEventListener('keydown',e=>{if(e.key==='Escape')closePage()});
 form.onsubmit=async e=>{
  e.preventDefault();if(busy)return;busy=true;const submit=form.querySelector('[type=submit]');submit.disabled=true;
@@ -701,25 +714,46 @@ async function autoSaveNow(){
  if((mode==='event'||mode==='edit-event')&&!title)return;
  autoSaveRunning=true;
  try{
-  let a=activeAgenda();
-  if(mode==='new')a={id:form.dataset.autosaveAgendaId||'ag-'+crypto.randomUUID(),name:form.elements.agendaName.value.trim(),color:form.elements.agendaColor.value,events:[]};
-  if(!a)throw new Error('Choisis ou crée d’abord un agenda.');
+  let a;
+  if(mode==='new'){
+   a=agendas.find(x=>x.id===form.dataset.autosaveAgendaId);
+   if(!a)a={id:'ag-'+crypto.randomUUID(),name:form.elements.agendaName.value.trim(),color:form.elements.agendaColor.value,events:[]};
+  }else a=activeAgenda();
+  if(!a)throw new Error('Choisis un agenda avant de saisir un rendez-vous.');
   if(mode==='new'||mode==='edit-agenda'){a.name=form.elements.agendaName.value.trim();a.color=form.elements.agendaColor.value;}
+  let ev=null;
   if(mode==='new'||mode==='event'||mode==='edit-event'){
-   if(title){let ev=mode==='edit-event'?a.events.find(x=>x.id===form.dataset.eventId):null;if(!ev){ev={id:form.dataset.autosaveEventId||'ev-'+crypto.randomUUID(),attachments:[]};a.events.push(ev);}Object.assign(ev,{title,date,time:form.elements.eventTime.value,location:form.elements.eventLocation.value.trim(),repeat:form.elements.eventRepeat.value,reminder:form.elements.eventReminder.value,description:form.elements.eventDesc.value.trim()});if(mode==='new')form.dataset.autosaveEventId=ev.id;}
+   if(title){
+    ev=mode==='edit-event'?a.events.find(x=>x.id===form.dataset.eventId):a.events.find(x=>x.id===form.dataset.autosaveEventId);
+    if(!ev){ev={id:'ev-'+crypto.randomUUID(),attachments:[]};a.events.push(ev);}
+    Object.assign(ev,{title,date,time:form.elements.eventTime.value,location:form.elements.eventLocation.value.trim(),repeat:form.elements.eventRepeat.value,reminder:form.elements.eventReminder.value,description:form.elements.eventDesc.value.trim()});
+    if(mode!=='edit-event')form.dataset.autosaveEventId=ev.id;
+   }
   }
   await persistAgenda(a);
-  if(mode==='new'&&!agendas.some(x=>x.id===a.id)){agendas.push(a);activeId=a.id;form.dataset.autosaveAgendaId=a.id;refreshTools();}
-  autoSaveLastError='';form.dataset.autosaved='1';const status=form.querySelector('.autosave-status');if(status)status.textContent='Enregistré automatiquement dans Mon Univers';renderDayPage();render();
- }catch(err){autoSaveLastError=err.message||String(err);const status=form.querySelector('.autosave-status');if(status)status.textContent='Enregistrement en attente : '+autoSaveLastError;}
- finally{autoSaveRunning=false;if(autoSavePending){autoSavePending=false;autoSaveNow();}}
+  if(!agendas.some(x=>x.id===a.id)){agendas.push(a);activeId=a.id;form.dataset.autosaveAgendaId=a.id;refreshTools();}
+  if(ev&&form.elements.eventFiles.files.length){
+   const added=await uploadAttachments(form.elements.eventFiles.files,a.id,ev.id);
+   ev.attachments=[...(ev.attachments||[]),...added];
+   await persistAgenda(a);form.elements.eventFiles.value='';showAttachments(ev);
+  }
+  autoSaveLastError='';form.dataset.autosaved='1';
+  const status=form.querySelector('.autosave-status');if(status)status.textContent='Enregistré automatiquement dans Mon Univers · '+new Date().toLocaleTimeString(navigator.language||'fr-FR',{hour:'2-digit',minute:'2-digit'});
+  renderDayPage();render();
+ }catch(err){
+  autoSaveLastError=err.message||String(err);
+  const status=form.querySelector('.autosave-status');if(status)status.textContent='Enregistrement non effectué : '+autoSaveLastError;
+ }finally{
+  autoSaveRunning=false;
+  if(autoSavePending){autoSavePending=false;autoSaveNow();}
+ }
 }
 function scheduleAutoSave(){
  if(!user)return;const mode=form.dataset.mode;
  if((mode==='new'||mode==='edit-agenda')&&!form.elements.agendaName.value.trim())return;
  if((mode==='event'||mode==='edit-event')&&!form.elements.eventTitle.value.trim())return;
  const status=form.querySelector('.autosave-status');if(status)status.textContent='Modifications en attente…';
- clearTimeout(autoSaveTimer);autoSaveTimer=setTimeout(autoSaveNow,700);
+ clearTimeout(autoSaveTimer);autoSaveTimer=setTimeout(autoSaveNow,650);
 }
 form.addEventListener('input',scheduleAutoSave);form.addEventListener('change',scheduleAutoSave);
 
