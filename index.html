@@ -467,10 +467,20 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
 .agenda-spread .agenda-day-page .empty-day{background:transparent!important}
 
 
-/* NETTOYAGE DEMANDÉ : retirer le cadre inférieur des agendas et les contrôles d'enregistrement visibles */
+/* Les commandes secondaires restent discrètes ; l'enregistrement doit rester visible. */
 .agenda-tools{display:none!important}
-.agenda-form .autosave-status{display:none!important}
-.agenda-form .form-actions .primary{display:none!important}
+.agenda-form .autosave-status{display:block!important}
+.agenda-form .form-actions .primary{display:inline-flex!important;align-items:center;justify-content:center;min-height:42px;padding:10px 18px!important;}
+/* Le cahier adopte la hauteur de la page la plus longue : une seule double page. */
+.pages.agenda-spread-open>.info,.pages.agenda-spread-open>.rings,.pages.agenda-spread-open>.cal{display:none!important}
+.pages.agenda-spread-open{align-items:stretch}
+.agenda-spread,.agenda-spread.open{position:relative!important;inset:auto!important;grid-column:1/-1;width:100%;height:auto!important;min-height:620px;align-self:stretch;grid-template-columns:minmax(0,1fr) 38px minmax(0,1fr);align-items:stretch;overflow:visible}
+.agenda-spread .agenda-day-page,.agenda-spread .agenda-form-page{height:auto!important;min-height:620px;max-height:none!important;overflow:visible!important;align-self:stretch}
+.agenda-spread .agenda-form-page{padding-bottom:30px!important}
+.agenda-form .autosave-status{margin:4px 0;padding:9px 11px;border:1px solid rgba(77,240,255,.35);border-radius:8px;color:#8ff6ff;font-size:12px;background:rgba(4,20,38,.48)}
+.agenda-form .form-actions{position:sticky;bottom:0;padding:10px 0 2px;background:linear-gradient(180deg,transparent,rgba(3,10,26,.96) 28%);z-index:6}
+@media(max-width:899px){.agenda-spread,.agenda-spread.open{grid-template-columns:minmax(0,1fr) 20px minmax(0,1fr)}.agenda-spread .agenda-day-page,.agenda-spread .agenda-form-page{min-height:620px;overflow:visible!important}}
+@media(max-width:560px){.agenda-spread,.agenda-spread.open{grid-template-columns:minmax(0,1fr) 12px minmax(0,1fr)}.agenda-spread .agenda-day-page,.agenda-spread .agenda-form-page{min-height:680px}}
 
 
 /* Curseur de scribe : plume de roseau inspirée de l'Égypte ancienne */
@@ -701,23 +711,26 @@ function openPage(mode,eventId){
  form.elements.agendaName.required=isNew||isAgendaEdit;form.elements.agendaName.value=(isAgendaEdit?a?.name:'')||'';form.elements.agendaColor.value=(isAgendaEdit?a?.color:'#4df0ff')||'#4df0ff';
  ['eventNatural','eventTitle','eventKind','eventPriority','eventDuration','eventDate','eventTime','eventRepeat','eventReminder','eventDesc','eventFiles'].forEach(n=>form.elements[n].closest('label').style.display=isAgendaEdit?'none':'grid');form.querySelector('.suggested-slots').style.display=isAgendaEdit?'none':'block';
  form.elements.eventTitle.value=ev?.title||'';form.elements.eventNatural.value='';form.elements.eventKind.value=ev?.kind||'event';form.elements.eventPriority.value=ev?.priority||'normal';form.elements.eventDuration.value=String(ev?.duration||60);form.elements.eventDate.value=ev?.date||selectedISO();form.elements.eventTime.value=ev?.time||'';form.querySelector('.suggested-slots').innerHTML='';form.elements.eventRepeat.value=ev?.repeat||'none';form.elements.eventReminder.value=String(ev?.reminder??'none');form.elements.eventDesc.value=ev?.description||'';form.elements.eventFiles.value='';
- form.dataset.mode=mode;form.dataset.eventId=eventId||'';form.dataset.autosaveAgendaId='';form.dataset.autosaveEventId='';form.dataset.autosaved='0';const autoStatus=form.querySelector('.autosave-status');if(autoStatus)autoStatus.textContent='Les modifications seront enregistrées automatiquement dans Mon Univers.';showAttachments(ev||{attachments:[]});renderDayPage();agendaSpread.classList.add('open');bookPages.classList.add('agenda-spread-open');agendaSpread.style.display='grid';agendaSpread.style.minHeight=Math.max(bookPages.scrollHeight,520)+'px';agendaPage.scrollTop=0;setTimeout(()=>form.elements[isNew||isAgendaEdit?'agendaName':'eventTitle'].focus(),350);
+ form.dataset.mode=mode;form.dataset.eventId=eventId||'';form.dataset.autosaveAgendaId='';form.dataset.autosaveEventId='';form.dataset.autosaved='0';const autoStatus=form.querySelector('.autosave-status');if(autoStatus)autoStatus.textContent='Les modifications seront enregistrées automatiquement dans Mon Univers.';showAttachments(ev||{attachments:[]});renderDayPage();agendaSpread.classList.add('open');bookPages.classList.add('agenda-spread-open');agendaSpread.style.display='grid';agendaSpread.style.minHeight='620px';requestAnimationFrame(()=>{const spreadHeight=Math.max(620,agendaPage.scrollHeight,dayPage.scrollHeight);agendaSpread.style.minHeight=spreadHeight+'px';});agendaPage.scrollTop=0;setTimeout(()=>form.elements[isNew||isAgendaEdit?'agendaName':'eventTitle'].focus(),350);
 }
-function closePage(){clearTimeout(autoSaveTimer);if(user&&form.dataset.mode&&form.dataset.autosaved!=='1')autoSaveNow();agendaSpread.classList.remove('open');agendaSpread.style.display='none';bookPages.classList.remove('agenda-spread-open');calendarPage.classList.remove('agenda-open')}
+async function closePage(){clearTimeout(autoSaveTimer);if(user&&form.dataset.mode&&form.dataset.autosaved!=='1'){await autoSaveNow();if(autoSaveLastError){alert('Les modifications ne sont pas encore enregistrées dans Mon Univers : '+autoSaveLastError);return;}}agendaSpread.classList.remove('open');agendaSpread.style.display='none';bookPages.classList.remove('agenda-spread-open');calendarPage.classList.remove('agenda-open')}
 agendaPage.querySelector('.agenda-close').onclick=closePage;agendaPage.querySelector('[data-cancel]').onclick=closePage;document.addEventListener('keydown',e=>{if(e.key==='Escape')closePage()});
 form.onsubmit=async e=>{
  e.preventDefault();if(busy)return;busy=true;const submit=form.querySelector('[type=submit]');submit.disabled=true;
  try{
-  const mode=form.dataset.mode;let a=activeAgenda();
-  if(mode==='new'&&!form.dataset.autosaveAgendaId){a={id:'ag-'+crypto.randomUUID(),name:form.elements.agendaName.value.trim(),color:form.elements.agendaColor.value,events:[]};await persistAgenda(a);agendas.push(a);activeId=a.id;form.dataset.autosaveAgendaId=a.id;refreshTools();}
-  else await autoSaveNow();
-  a=activeAgenda();if(!a)throw new Error('Aucun agenda enregistré dans Mon Univers.');
+  const mode=form.dataset.mode;
+  if(!form.elements.agendaName.value.trim()&&(mode==='new'||mode==='edit-agenda'))throw new Error('Donnez un nom à votre agenda avant de l’enregistrer.');
+  if((mode==='event'||mode==='edit-event')&&!form.elements.eventTitle.value.trim())throw new Error('Ajoutez un titre au rendez-vous ou à la tâche.');
+  autoSaveLastError='';await autoSaveNow();
+  if(autoSaveLastError)throw new Error(autoSaveLastError);
+  const a=activeAgenda();if(!a)throw new Error('Aucun agenda n’a été confirmé dans Mon Univers.');
   if((mode==='new'||mode==='event'||mode==='edit-event')&&form.elements.eventTitle.value.trim()){
    const ev=mode==='edit-event'?a.events.find(x=>x.id===form.dataset.eventId):a.events.find(x=>x.id===form.dataset.autosaveEventId);
-   if(ev){const added=await uploadAttachments(form.elements.eventFiles.files,a.id,ev.id);ev.attachments=[...(ev.attachments||[]),...added];if(added.length)await persistAgenda(a);}
+   if(ev&&form.elements.eventFiles.files.length){const added=await uploadAttachments(form.elements.eventFiles.files,a.id,ev.id);ev.attachments=[...(ev.attachments||[]),...added];if(added.length)await persistAgenda(a);}
   }
-  if(autoSaveLastError)throw new Error(autoSaveLastError);closePage();refreshTools();render();
- }catch(err){alert('Enregistrement dans Mon Univers impossible : '+(err.message||err));}
+  form.dataset.autosaved='1';const status=form.querySelector('.autosave-status');if(status)status.textContent='Enregistré et confirmé dans Mon Univers.';
+  await closePage();refreshTools();render();
+ }catch(err){const status=form.querySelector('.autosave-status');if(status)status.textContent='Échec de l’enregistrement : '+(err.message||err);alert('Enregistrement dans Mon Univers impossible : '+(err.message||err));}
  finally{busy=false;submit.disabled=false;}
 };
 
