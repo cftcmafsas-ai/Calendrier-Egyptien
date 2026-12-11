@@ -574,6 +574,7 @@ function openPage(mode,eventId){
  agendaPage.querySelector('.intro').textContent=isNew?'Crée ton agenda et ajoute éventuellement un premier rendez-vous.':isAgendaEdit?'Modifie les informations de cet agenda.':isEventEdit?'Modifie les détails, les rappels et les pièces jointes.':'Ajoute un rendez-vous à ton agenda.';
  form.elements.agendaName.closest('label').style.display=(isNew||isAgendaEdit)?'grid':'none';form.elements.agendaColor.closest('label').style.display=(isNew||isAgendaEdit)?'grid':'none';
  form.elements.agendaName.required=isNew||isAgendaEdit;form.elements.agendaName.value=(isAgendaEdit?a?.name:'')||'';form.elements.agendaColor.value=(isAgendaEdit?a?.color:'#4df0ff')||'#4df0ff';
+ ['eventTitle','eventDate','eventTime','eventLocation','eventRepeat','eventReminder','eventDesc','eventFiles'].forEach(n=>form.elements[n].closest('label').style.display=isAgendaEdit?'none':'grid');
  form.elements.eventTitle.value=ev?.title||'';form.elements.eventDate.value=ev?.date||selectedISO();form.elements.eventTime.value=ev?.time||'';form.elements.eventLocation.value=ev?.location||'';form.elements.eventRepeat.value=ev?.repeat||'none';form.elements.eventReminder.value=String(ev?.reminder??'none');form.elements.eventDesc.value=ev?.description||'';form.elements.eventFiles.value='';
  form.dataset.mode=mode;form.dataset.eventId=eventId||'';showAttachments(ev||{attachments:[]});calendarPage.classList.add('agenda-open');agendaPage.scrollTop=0;setTimeout(()=>form.elements[isNew||isAgendaEdit?'agendaName':'eventTitle'].focus(),350);
 }
