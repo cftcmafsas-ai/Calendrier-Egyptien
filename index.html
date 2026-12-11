@@ -387,6 +387,10 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
   box-shadow: none !important;
 }
 
+/* Roue des 36 décans intégrée sous le titre des saisons */
+.info .holo { width: 100%; margin: 8px auto 0; }
+.info .wheel { width: min(100%, 300px); }
+.info .holo::after { right: 8%; top: 3%; }
 </style>
 </head>
 <body>
@@ -394,18 +398,7 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
 <div class="scarab" aria-hidden="true"><svg viewBox="0 0 100 100" width="100%" height="100%"><defs><linearGradient id="scg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fce8b2"/><stop offset=".5" stop-color="#e0b873"/><stop offset="1" stop-color="#8a6a2a"/></linearGradient></defs><g stroke="#8a6a2a" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M30 44 L10 36 M28 58 L7 60 M32 74 L14 90 M70 44 L90 36 M72 58 L93 60 M68 74 L86 90"/><path d="M42 14 L36 4 M58 14 L64 4"/></g><g fill="url(#scg)" stroke="#8a6a2a" stroke-width="2"><ellipse cx="50" cy="22" rx="15" ry="10"/><ellipse cx="50" cy="40" rx="20" ry="10"/><path d="M50 48 C22 50 20 84 50 96 C80 84 78 50 50 48 Z"/></g><path d="M50 48 L50 95 M50 60 C38 62 32 72 33 82 M50 60 C62 62 68 72 67 82" stroke="#8a6a2a" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="50" cy="22" r="2.4" fill="#4df0ff"/></svg></div>
 <div id="fx" aria-hidden="true"></div>
 <main>
-<div class="holo">
-<svg class="wheel" viewBox="-110 -110 220 220" role="img" aria-label="Roue des 36 décans autour de l’œil d’Horus">
-<defs><filter id="gl"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
-<circle r="106" fill="none" stroke="#4df0ff" stroke-width="1.4"/>
-<g id="seg" stroke="#35d7ff" stroke-width=".8"></g>
-<circle r="78" fill="none" stroke="#4df0ff" stroke-width="1.4"/>
-<g class="spin" id="zod" fill="#e0b873" font-size="12" text-anchor="middle"></g>
-<g class="spin2" fill="none" stroke="#4df0ff" stroke-width=".8" opacity=".9"><circle r="54" stroke-dasharray="2 5"/><path d="M0 -46L40 23H-40Z" stroke="#4df0ff"/><path d="M0 46L40 -23H-40Z" stroke="#e0b873"/></g>
-<g filter="url(#gl)" fill="none" stroke="#fce8b2" stroke-width="2"><path d="M-22 0Q0 -17 22 0Q0 17 -22 0Z"/><path d="M-26 -10Q0 -26 26 -10" stroke-width="1.4"/><path d="M-5 12Q-6 24 -16 27M5 12Q10 22 20 22" stroke-width="1.4"/><circle r="6.5" fill="#26d7ff" stroke="none"/></g>
-</svg>
-<p class="cap" id="cap">36 décans · Lever de Sopdet (Sirius)</p>
-</div>
+
 <div class="stage">
 <div class="ank" aria-hidden="true">&#9765;&#xFE0E;</div><div class="pen" aria-hidden="true"></div>
 <div class="book"><div class="cover"><i class="k1"></i><i class="k2"></i>
@@ -414,6 +407,18 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
   <div class="scanline"></div>
   <h1 class="ttl">Calendrier égyptien &amp; intentions spirituelles</h1>
   <h2 style="margin-top:0">Les trois saisons sacrées de la nature</h2>
+  <div class="holo">
+  <svg class="wheel" viewBox="-110 -110 220 220" role="img" aria-label="Roue des 36 décans autour de l’œil d’Horus">
+  <defs><filter id="gl"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
+  <circle r="106" fill="none" stroke="#4df0ff" stroke-width="1.4"/>
+  <g id="seg" stroke="#35d7ff" stroke-width=".8"></g>
+  <circle r="78" fill="none" stroke="#4df0ff" stroke-width="1.4"/>
+  <g class="spin" id="zod" fill="#e0b873" font-size="12" text-anchor="middle"></g>
+  <g class="spin2" fill="none" stroke="#4df0ff" stroke-width=".8" opacity=".9"><circle r="54" stroke-dasharray="2 5"/><path d="M0 -46L40 23H-40Z" stroke="#4df0ff"/><path d="M0 46L40 -23H-40Z" stroke="#e0b873"/></g>
+  <g filter="url(#gl)" fill="none" stroke="#fce8b2" stroke-width="2"><path d="M-22 0Q0 -17 22 0Q0 17 -22 0Z"/><path d="M-26 -10Q0 -26 26 -10" stroke-width="1.4"/><path d="M-5 12Q-6 24 -16 27M5 12Q10 22 20 22" stroke-width="1.4"/><circle r="6.5" fill="#26d7ff" stroke="none"/></g>
+  </svg>
+  <p class="cap" id="cap">36 décans · Lever de Sopdet (Sirius)</p>
+  </div>
   <svg class="nile" id="nl" viewBox="0 0 300 110" role="img" aria-label="Niveau relatif du Nil au fil des mois"></svg>
   <h2>Alignement spirituel &amp; énergétique</h2>
   <div class="al">
