@@ -68,66 +68,115 @@ input, textarea, select, button, .btn, .primary, .back, .danger,
   <div class="rings" aria-hidden="true"></div>
   <section class="pg right turn" id="right"></section>
 </main>
-<script>
+<script type="module">
+import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
+const SUPABASE_URL='https://lsvfgknxxbhpsgptfxwt.supabase.co';
+const SUPABASE_KEY='sb_publishable_EOu9Iteyr3zDCkWOMGzSUA_-6SM04ZM';
+const APP='mon-univers-agenda';
+const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 (function(){
-var KEY="calendrier-egyptien-agendas-v1",agendas=[],blocked=false;
-try{var raw=localStorage.getItem(KEY);if(raw){var p=JSON.parse(raw);if(Array.isArray(p))agendas=p;else blocked=true}}catch(e){blocked=true}
-var q=new URLSearchParams(location.search),curId=q.get("id"),isNew=q.get("new")==="1",defDate=q.get("date")||today(),saveT;
+var agendas=[],blocked=false,user=null,curId=null,isNew=false,defDate=today(),saveT;
+var q=new URLSearchParams(location.search);curId=q.get("id");isNew=q.get("new")==="1";defDate=q.get("date")||today();
 function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function $(s){return document.querySelector(s)}
 function esc(s){return String(s==null?"":s).replace(/[&<>"]/g,function(c){return{"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;"}[c]})}
 function fmt(d){if(!d)return"";var x=new Date(d+"T00:00:00");return isNaN(x)?d:x.toLocaleDateString("fr-FR",{day:"numeric",month:"short",year:"numeric"})}
-function save(){if(blocked)return false;try{localStorage.setItem(KEY,JSON.stringify(agendas));return true}catch(e){blocked=true;return false}}
+async function requestParentSession(){
+ if(window.parent===window)return null;
+ var parentOrigin="";try{parentOrigin=new URL(document.referrer).origin}catch(e){return null}
+ if(!["https://mon-univers.rodolphetorrestirado.com","https://www.mon-univers.rodolphetorrestirado.com"].includes(parentOrigin))return null;
+ return await new Promise(function(resolve,reject){
+  var nonce=crypto.randomUUID?.()||String(Date.now())+Math.random();
+  var timer=setTimeout(function(){window.removeEventListener("message",receive);reject(new Error("Mon Univers ne répond pas à la demande de connexion."))},10000);
+  function receive(event){
+   if(event.source!==window.parent||event.origin!==parentOrigin)return;
+   var data=event.data||{};if(data.nonce!==nonce||data.app!==APP)return;
+   if(data.type==="MU_CENTRAL_APP_SESSION_ERROR"){clearTimeout(timer);window.removeEventListener("message",receive);reject(new Error(data.error||"Connexion centrale impossible."));return}
+   if(data.type!=="MU_CENTRAL_APP_SESSION_RESPONSE"||!data.token_hash||data.otp_type!=="magiclink")return;
+   clearTimeout(timer);window.removeEventListener("message",receive);resolve({token_hash:data.token_hash,type:data.otp_type});
+  }
+  window.addEventListener("message",receive);
+  window.parent.postMessage({type:"MU_CENTRAL_APP_SESSION_REQUEST",nonce:nonce,app:APP},parentOrigin);
+ });
+}
+async function getSession(){
+ var params=new URLSearchParams(location.hash.slice(1)),tokenHash=params.get("token_hash"),tokenType=params.get("type"),session=null;
+ if(tokenHash&&tokenType==="magiclink"){
+  history.replaceState(null,"",location.pathname+location.search);
+  var verified=await supabase.auth.verifyOtp({token_hash:tokenHash,type:"magiclink"});if(verified.error)throw verified.error;session=verified.data.session;
+ }else{var current=await supabase.auth.getSession();if(current.error)throw current.error;session=current.data.session}
+ if(!session?.user&&window.parent!==window){var handoff=await requestParentSession();if(handoff){var checked=await supabase.auth.verifyOtp({token_hash:handoff.token_hash,type:handoff.type});if(checked.error)throw checked.error;session=checked.data.session}}
+ if(!session?.user)return null;
+ var access=await supabase.from("app_access").select("access_level,managed_apps!inner(slug)").eq("user_id",session.user.id).eq("managed_apps.slug",APP).maybeSingle();
+ if(access.error)throw access.error;if(!access.data||!["admin","user","viewer"].includes(access.data.access_level))throw new Error("Cette application ne fait pas partie de vos autorisations Mon Univers.");
+ return session;
+}
+async function loadAgendas(){
+ var result=await supabase.from("app_records").select("id,record_key,payload").eq("owner_id",user.id).eq("app_slug",APP).eq("module_key","agendas").order("updated_at",{ascending:false}).limit(3000);
+ if(result.error)throw result.error;
+ agendas=(result.data||[]).map(function(row){return Object.assign({},row.payload||{},{id:row.record_key,_recordId:row.id})});
+}
+async function save(a){
+ if(blocked||!user||!a)return false;
+ var payload={id:a.id,name:a.name,color:a.color,notes:a.notes||"",events:Array.isArray(a.events)?a.events:[]};
+ var result;
+ if(a._recordId)result=await supabase.from("app_records").update({payload:payload,updated_at:new Date().toISOString()}).eq("owner_id",user.id).eq("app_slug",APP).eq("module_key","agendas").eq("record_key",a.id).select("id").single();
+ else result=await supabase.from("app_records").insert({owner_id:user.id,app_slug:APP,module_key:"agendas",record_key:a.id,payload:payload}).select("id").single();
+ if(result.error){console.error(result.error);blocked=true;return false}
+ a._recordId=result.data.id;return true;
+}
+async function removeAgenda(a){
+ var result=await supabase.from("app_records").delete().eq("owner_id",user.id).eq("app_slug",APP).eq("module_key","agendas").eq("record_key",a.id);
+ if(result.error)throw result.error;agendas=agendas.filter(function(x){return x.id!==a.id});
+}
 function cur(){return agendas.find(function(a){return a.id===curId})}
 function go(url){var t=document.createElement("div");t.className="page-turn";document.body.appendChild(t);setTimeout(function(){location.href=url},700)}
 function flip(){var r=$("#right");r.classList.remove("turn");void r.offsetWidth;r.classList.add("turn")}
 function savedFlash(){var s=$("#saved");if(s){s.classList.add("on");setTimeout(function(){s.classList.remove("on")},1200)}}
 function renderLeft(){
-  var h='<a class="btn back" href="index.html" data-go="index.html">← Retour au calendrier</a><h2>Mes agendas</h2><button class="primary" id="bnew">✦ Créer un agenda</button>';
-  h+=agendas.length?agendas.map(function(a){return'<a class="ag'+(a.id===curId&&!isNew?' act':'')+'" href="agenda.html?id='+encodeURIComponent(a.id)+'" data-go="agenda.html?id='+encodeURIComponent(a.id)+'"><i style="background:'+esc(a.color||"#4df0ff")+'"></i><span>'+esc(a.name)+'</span><small>'+(a.events||[]).length+'</small></a>'}).join(""):'<p class="mut">Aucun agenda pour l’instant.</p>';
-  if(blocked)h+='<p class="mut">L’enregistrement est indisponible sur ce navigateur : tes notes ne seront pas gardées.</p>';
-  $("#left").innerHTML=h;
+ var h='<a class="btn back" href="index.html" data-go="index.html">← Retour au calendrier</a><h2>Mes agendas</h2><button class="primary" id="bnew">✦ Créer un agenda</button>';
+ h+=agendas.length?agendas.map(function(a){return'<a class="ag'+(a.id===curId&&!isNew?' act':'')+'" href="agenda.html?id='+encodeURIComponent(a.id)+'" data-go="agenda.html?id='+encodeURIComponent(a.id)+'"><i style="background:'+esc(a.color||"#4df0ff")+'"></i><span>'+esc(a.name)+'</span><small>'+(a.events||[]).length+'</small></a>'}).join(""):'<p class="mut">Aucun agenda pour l’instant.</p>';
+ if(blocked)h+='<p class="mut">Le service central Mon Univers est indisponible : les modifications ne sont pas enregistrées.</p>';
+ $("#left").innerHTML=h;
 }
 function renderRight(){
-  var r=$("#right"),a=cur();
-  if(isNew){
-    r.innerHTML='<h2>Nouvel agenda</h2><p class="mut">Une page vierge t’attend. Donne-lui un nom et une couleur.</p><label for="nn">Nom de l’agenda</label><input id="nn" maxlength="60" placeholder="Ex. Personnel, famille, travail…"><label for="nc">Couleur</label><input id="nc" type="color" value="#4df0ff"><p><button class="primary" id="mk" style="margin-top:20px">Créer cet agenda</button></p>';
-    $("#nn").focus();
-    $("#nn").onkeydown=function(e){if(e.key==="Enter")$("#mk").click()};
-    $("#mk").onclick=function(){
-      var n=$("#nn").value.trim();if(!n){$("#nn").focus();return}
-      var ag={id:"ag-"+Date.now(),name:n,color:$("#nc").value,notes:"",events:[]};
-      agendas.push(ag);save();curId=ag.id;isNew=false;
-      history.replaceState(null,"","agenda.html?id="+encodeURIComponent(ag.id));
-      renderLeft();renderRight();flip();
-    };
-    return;
-  }
-  if(!a){r.innerHTML='<h2>Page vierge</h2><p class="mut">'+(agendas.length?'Choisis un agenda dans le sommaire.':'Crée ton premier agenda avec le bouton doré.')+'</p>';return}
-  if(!Array.isArray(a.events))a.events=[];
-  var ev=a.events.slice().sort(function(x,y){return((x.date||"")+(x.time||"")).localeCompare((y.date||"")+(y.time||""))});
-  r.innerHTML='<input class="title" id="an" maxlength="60" value="'+esc(a.name)+'" aria-label="Nom de l’agenda">'
-  +'<label for="nt">Notes <span class="saved" id="saved">Enregistré ✓</span></label><textarea id="nt" placeholder="Écris ici…">'+esc(a.notes||"")+'</textarea>'
-  +'<h2 style="margin-top:22px">Rendez-vous</h2><div class="row"><input type="date" id="ed" value="'+esc(defDate)+'"><input type="time" id="et"><input id="ex" maxlength="100" placeholder="Rendez-vous ou note…"></div>'
-  +'<input id="ey" maxlength="300" placeholder="Détails (facultatif)" style="margin-top:8px"><p><button class="primary" id="ea" style="margin-top:10px">Ajouter</button></p><div id="el">'
-  +(ev.length?ev.map(function(e){return'<div class="ev" style="--c:'+esc(a.color||"#4df0ff")+'"><div><b>'+esc(e.title)+'</b><small>'+fmt(e.date)+(e.time?" · "+esc(e.time):"")+'</small>'+(e.description?'<small>'+esc(e.description)+'</small>':"")+'</div><button class="x" data-d="'+esc(e.id)+'" title="Supprimer">✕</button></div>'}).join(""):'<p class="mut">Aucun rendez-vous.</p>')
-  +'</div><button class="danger" id="del">Supprimer cet agenda</button>';
-  $("#an").oninput=function(e){a.name=e.target.value||"Sans nom";save();renderLeft()};
-  $("#nt").oninput=function(e){a.notes=e.target.value;clearTimeout(saveT);saveT=setTimeout(function(){if(save())savedFlash()},400)};
-  $("#ea").onclick=function(){var t=$("#ex").value.trim();if(!t){$("#ex").focus();return}a.events.push({id:"ev-"+Date.now(),title:t,date:$("#ed").value||today(),time:$("#et").value,description:$("#ey").value.trim()});save();renderLeft();renderRight()};
-  $("#ex").onkeydown=function(e){if(e.key==="Enter")$("#ea").click()};
-  $("#el").onclick=function(e){var d=e.target.getAttribute("data-d");if(d){a.events=a.events.filter(function(x){return x.id!==d});save();renderLeft();renderRight()}};
-  var del=$("#del");del.onclick=function(){
-    if(del.getAttribute("data-s")!=="1"){del.setAttribute("data-s","1");del.textContent="Confirmer la suppression ?";return}
-    agendas=agendas.filter(function(x){return x.id!==a.id});save();curId=null;history.replaceState(null,"","agenda.html");renderLeft();renderRight();flip();
-  };
+ var r=$("#right"),a=cur();
+ if(isNew){
+  r.innerHTML='<h2>Nouvel agenda</h2><p class="mut">Une page vierge t’attend. Donne-lui un nom et une couleur.</p><label for="nn">Nom de l’agenda</label><input id="nn" maxlength="60" placeholder="Ex. Personnel, famille, travail…"><label for="nc">Couleur</label><input id="nc" type="color" value="#4df0ff"><p><button class="primary" id="mk" style="margin-top:20px">Créer cet agenda</button></p>';
+  $("#nn").focus();$("#nn").onkeydown=function(e){if(e.key==="Enter")$("#mk").click()};
+  $("#mk").onclick=async function(){
+   var n=$("#nn").value.trim();if(!n){$("#nn").focus();return}
+   var ag={id:"ag-"+crypto.randomUUID(),name:n,color:$("#nc").value,notes:"",events:[]};
+   if(!await save(ag)){alert("Impossible d’enregistrer cet agenda dans Mon Univers.");return}
+   agendas.push(ag);curId=ag.id;isNew=false;history.replaceState(null,"","agenda.html?id="+encodeURIComponent(ag.id));renderLeft();renderRight();flip();
+  };return;
+ }
+ if(!a){r.innerHTML='<h2>Page vierge</h2><p class="mut">'+(agendas.length?'Choisis un agenda dans le sommaire.':'Crée ton premier agenda avec le bouton doré.')+'</p>';return}
+ if(!Array.isArray(a.events))a.events=[];
+ var ev=a.events.slice().sort(function(x,y){return((x.date||"")+(x.time||"")).localeCompare((y.date||"")+(y.time||""))});
+ r.innerHTML='<input class="title" id="an" maxlength="60" value="'+esc(a.name)+'" aria-label="Nom de l’agenda">'
+ +'<label for="nt">Notes <span class="saved" id="saved">Enregistré ✓</span></label><textarea id="nt" placeholder="Écris ici…">'+esc(a.notes||"")+'</textarea>'
+ +'<h2 style="margin-top:22px">Rendez-vous</h2><div class="row"><input type="date" id="ed" value="'+esc(defDate)+'"><input type="time" id="et"><input id="ex" maxlength="100" placeholder="Rendez-vous ou note…"></div>'
+ +'<input id="ey" maxlength="300" placeholder="Détails (facultatif)" style="margin-top:8px"><p><button class="primary" id="ea" style="margin-top:10px">Ajouter</button></p><div id="el">'
+ +(ev.length?ev.map(function(e){return'<div class="ev" style="--c:'+esc(a.color||"#4df0ff")+'"><div><b>'+esc(e.title)+'</b><small>'+fmt(e.date)+(e.time?" · "+esc(e.time):"")+'</small>'+(e.description?'<small>'+esc(e.description)+'</small>':"")+'</div><button class="x" data-d="'+esc(e.id)+'" title="Supprimer">✕</button></div>'}).join(""):'<p class="mut">Aucun rendez-vous.</p>')
+ +'</div><button class="danger" id="del">Supprimer cet agenda</button>';
+ $("#an").onchange=async function(e){a.name=e.target.value||"Sans nom";if(await save(a))renderLeft();else alert("Enregistrement impossible dans Mon Univers.")};
+ $("#nt").oninput=function(e){a.notes=e.target.value;clearTimeout(saveT);saveT=setTimeout(async function(){if(await save(a))savedFlash();else alert("Enregistrement impossible dans Mon Univers.")},450)};
+ $("#ea").onclick=async function(){var t=$("#ex").value.trim();if(!t){$("#ex").focus();return}a.events.push({id:"ev-"+crypto.randomUUID(),title:t,date:$("#ed").value||today(),time:$("#et").value,description:$("#ey").value.trim()});if(await save(a)){renderLeft();renderRight()}else alert("Enregistrement impossible dans Mon Univers.")};
+ $("#ex").onkeydown=function(e){if(e.key==="Enter")$("#ea").click()};
+ $("#el").onclick=async function(e){var d=e.target.getAttribute("data-d");if(d){a.events=a.events.filter(function(x){return x.id!==d});if(await save(a)){renderLeft();renderRight()}else alert("Suppression impossible dans Mon Univers.")}};
+ var del=$("#del");del.onclick=async function(){
+  if(del.getAttribute("data-s")!=="1"){del.setAttribute("data-s","1");del.textContent="Confirmer la suppression ?";return}
+  await removeAgenda(a);curId=null;history.replaceState(null,"","agenda.html");renderLeft();renderRight();flip();
+ };
 }
-document.addEventListener("click",function(e){
-  var a=e.target.closest("[data-go]");
-  if(a){e.preventDefault();go(a.getAttribute("data-go"));return}
-  if(e.target.id==="bnew"){go("agenda.html?new=1")}
-});
-renderLeft();renderRight();
+document.addEventListener("click",function(e){var a=e.target.closest("[data-go]");if(a){e.preventDefault();go(a.getAttribute("data-go"));return}if(e.target.id==="bnew")go("agenda.html?new=1")});
+async function start(){
+ try{var session=await getSession();if(!session){$("#left").innerHTML='<h2>Connexion centrale requise</h2><p class="mut">Ouvre Mon Agenda depuis le Centre de pilotage de Mon Univers pour accéder à tes agendas.</p>';$("#right").innerHTML='<h2>Mon Agenda</h2><p class="mut">Les agendas et rendez-vous sont enregistrés exclusivement dans Mon Univers.</p>';return}
+ user=session.user;await loadAgendas();renderLeft();renderRight();
+ }catch(error){$("#left").innerHTML='<h2>Connexion indisponible</h2><p class="mut">'+esc(error.message||"Mon Univers est momentanément indisponible.")+'</p>';$("#right").innerHTML='<p class="mut">Aucune donnée locale ne sera créée. Réessaie depuis Mon Univers.</p>'}
+}
+start();
 })();
 </script>
 </body>
