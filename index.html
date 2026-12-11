@@ -806,7 +806,7 @@ async function checkAgendaReminders(){
   if(!Number.isFinite(lead))continue;
   const due=eventAt-lead*60000,key=a.id+':'+ev.id+':'+ev.date+':'+lead;
   if(now>=due&&now<due+60000&&!sentReminderKeys.has(key)){
-   sentReminderKeys.add(key);try{new Notification(lead?('Rappel dans '+lead+' min : '+ev.title):('C'est l'heure : '+ev.title),{body:a.name+(ev.location?' · '+ev.location:''),tag:key});}catch(_){}
+   sentReminderKeys.add(key);try{new Notification(lead?('Rappel dans '+lead+' min : '+ev.title):("C'est l'heure : "+ev.title),{body:a.name+(ev.location?' · '+ev.location:''),tag:key});}catch(_){}
   }
  }
 }
