@@ -346,7 +346,7 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
 .int,.s,.s.pe,.s.sh,.al span,.epa,.epa.on{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none}
 .agenda-tools,.agenda-tools select,.agenda-tools input,.agenda-tools button,.event-item{background:transparent}
 .agenda-tools button:hover{box-shadow:none}
-.agenda-tools button[data-new]{background:linear-gradient(120deg,#8a642d,#d9b36f);color:#101729;font-weight:700;border-color:var(--gold)}
+.agenda-tools button[data-new]{background:linear-gradient(120deg,#8a642d,#d9b36f) !important;color:#fce8b2 !important;-webkit-text-fill-color:#fce8b2 !important;font-weight:700;border-color:var(--gold) !important;text-shadow:0 0 8px rgba(224,184,115,.75),0 0 14px rgba(224,184,115,.4)}
 .agenda-backdrop{background:transparent;backdrop-filter:none;-webkit-backdrop-filter:none}
 .agenda-page{background:transparent;box-shadow:none}
 .agenda-form input,.agenda-form textarea,.agenda-form select,.agenda-form button,.agenda-form button.primary{background:transparent}
@@ -465,7 +465,7 @@ function render(){
  var s=info(sel.y,sel.m,sel.d),dd=new Date(sel.y,sel.m,sel.d),p=lune(sel.y,sel.m,sel.d),pi=Math.round(p*8)%8,ill=Math.round((1-Math.cos(2*Math.PI*p))/2*100),e=EM[s.mi];
  var sop=(sel.m==6&&sel.d==20)?'<div class="row"><span class="cz" style="color:var(--cy)">★</span> Lever héliaque de Sopdet (Sirius)</div>':"";
  $("#dt").innerHTML='<div class="d1">'+dd.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+'</div><div class="d2">'+(s.c.m>12?s.c.d+"ᵉ jour épagomène":s.c.d+" "+e[0])+'</div><div class="d3">'+(s.c.m>12?"Heriu Renpet":"Saison d’"+["Akhet","Peret","Shemou"][s.seas]+" · Mois "+s.c.m+" sur 12 · Décan "+(s.dec+1)+" sur 36")+" · An copte "+s.c.y+'</div><div class="row">'+moon(p,22)+"<span>"+PH[pi]+" · "+ill+" % illuminée</span></div>"+sop+'<div class="int"><small>Intention · '+e[1]+"</small><div>"+e[2]+"</div></div>";
- for(i=0;i<3;i++)$("#s"+i).className=$("#s"+i).className.replace(" on","")+(s.seas==i?" on":"");
+ for(i=0;i<3;i++){var season=$("#s"+i);if(season)season.className=season.className.replace(" on","")+(s.seas==i?" on":"");}
  $("#ep").className="pan epa"+(s.c.m>12?" on":"");
  wheel(s.dec);nile(sel.m);
  $("#cap").textContent=s.dec<0?"Jours épagomènes · hors des 36 décans":"Décan "+(s.dec+1)+" sur 36 · Lever de Sopdet (Sirius)";
@@ -543,7 +543,7 @@ const baseRender=render;render=function(){baseRender();document.querySelectorAll
 $('#dt').addEventListener('click',async e=>{const b=e.target.closest('[data-delete-event]');if(!b)return;const a=agendas.find(x=>x.id===b.dataset.agendaId);if(!a)return;if(!confirm('Supprimer ce rendez-vous ?'))return;a.events=(a.events||[]).filter(x=>x.id!==b.dataset.deleteEvent);try{await persistAgenda(a);render();}catch(err){alert('Suppression non enregistrée : '+err.message);}});
 const deleteButton=document.createElement('button');deleteButton.type='button';deleteButton.className='agenda-delete';deleteButton.textContent='Supprimer cet agenda';deleteButton.onclick=async()=>{const a=activeAgenda();if(!a||!confirm('Supprimer l’agenda « '+a.name+' » et ses rendez-vous ?'))return;try{await deleteAgenda(a);activeId='all';refreshTools();render();}catch(err){alert('Suppression impossible : '+err.message);}};tools.append(deleteButton);
 picker.addEventListener('change',()=>{deleteButton.hidden=activeId==='all';});deleteButton.hidden=true;
-async function start(){try{user=await getUser();if(!user){const msg=document.createElement('p');msg.className='agenda-central-note';msg.textContent='Ouvre Mon Agenda depuis Mon Univers pour retrouver et enregistrer tes agendas.';tools.after(msg);tools.querySelectorAll('button,select').forEach(x=>x.disabled=true);render();return;}await loadAgendas();const params=new URLSearchParams(location.search);const requested=params.get('id');if(requested&&agendas.some(a=>a.id===requested))activeId=requested;refreshTools();deleteButton.hidden=activeId==='all';render();}catch(err){const msg=document.createElement('p');msg.className='agenda-central-note';msg.textContent='Connexion au stockage central impossible : '+(err.message||err);tools.after(msg);tools.querySelectorAll('button,select').forEach(x=>x.disabled=true);render();}}
+async function start(){try{user=await getUser();if(!user){tools.querySelectorAll('button,select').forEach(x=>x.disabled=true);render();return;}await loadAgendas();const params=new URLSearchParams(location.search);const requested=params.get('id');if(requested&&agendas.some(a=>a.id===requested))activeId=requested;refreshTools();deleteButton.hidden=activeId==='all';render();}catch(err){tools.querySelectorAll('button,select').forEach(x=>x.disabled=true);render();}}
 start();
 </script>
 
