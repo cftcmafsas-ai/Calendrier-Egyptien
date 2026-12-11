@@ -744,7 +744,7 @@ async function autoSaveNow(){
  clearTimeout(autoSaveTimer);
  if(!user){autoSaveLastError='Connexion à Mon Univers requise.';const status=form.querySelector('.autosave-status');if(status)status.textContent='Enregistrement impossible : '+autoSaveLastError;return false;}
  if(!form.dataset.mode||!agendaSpread.classList.contains('open'))return true;
- if(autoSavePromise){await autoSavePromise;if(autoSaveDirty)return autoSaveNow();return !autoSaveLastError;}
+ if(autoSavePromise){try{await autoSavePromise;}catch(err){autoSaveLastError=err.message||String(err);autoSaveDirty=true;}if(autoSaveDirty&&!autoSaveLastError)return autoSaveNow();return !autoSaveLastError&&!autoSaveDirty;}
  autoSavePromise=(async()=>{
   while(autoSaveDirty){
    const revision=autoSaveRevision,mode=form.dataset.mode,title=form.elements.eventTitle.value.trim();
@@ -811,6 +811,7 @@ function scheduleAutoSave(){
  autoSaveDirty=true;autoSaveRevision++;
  const status=form.querySelector('.autosave-status');
  if(!user){if(status)status.textContent='En attente de la connexion à Mon Univers…';return;}
+ autoSaveLastError='';
  if(status)status.textContent='Modifications en attente…';
  clearTimeout(autoSaveTimer);autoSaveTimer=setTimeout(()=>{autoSaveNow();},800);
 }
