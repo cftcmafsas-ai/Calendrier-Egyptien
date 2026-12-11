@@ -411,7 +411,7 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
   <svg class="wheel" viewBox="-110 -110 220 220" role="img" aria-label="Roue des 36 décans autour de l’œil d’Horus">
   <defs><filter id="gl"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
   <circle r="106" fill="none" stroke="#4df0ff" stroke-width="1.4"/>
-  <g id="seg" stroke="#35d7ff" stroke-width=".8"></g>
+  <g id="seg" fill="none" stroke="#f2c879" stroke-width="1.7" opacity="1"></g>
   <circle r="78" fill="none" stroke="#4df0ff" stroke-width="1.4"/>
   <g class="spin" id="zod" fill="#e0b873" font-size="12" text-anchor="middle"></g>
   <g class="spin2" fill="none" stroke="#4df0ff" stroke-width=".8" opacity=".9"><circle r="54" stroke-dasharray="2 5"/><path d="M0 -46L40 23H-40Z" stroke="#4df0ff"/><path d="M0 46L40 -23H-40Z" stroke="#e0b873"/></g>
@@ -453,7 +453,7 @@ function info(y,m,d){var c=cop(rd(y,m,d)),mi=c.m-1,doy=(c.m-1)*30+c.d;return{c:c
 var now=new Date(),sel={y:now.getFullYear(),m:now.getMonth(),d:now.getDate()},vy=sel.y,vm=sel.m;
 // roue
 (function(){var z="";"♈♉♊♋♌♍♎♏♐♑♒♓".split("").forEach(function(g,i){var a=(i*30+15-90)*Math.PI/180;z+='<text x="'+(66*Math.cos(a)).toFixed(1)+'" y="'+(66*Math.sin(a)+4).toFixed(1)+'" transform="rotate('+(i*30+15)+' '+(66*Math.cos(a)).toFixed(1)+' '+(66*Math.sin(a)).toFixed(1)+')">'+g+"\uFE0E</text>"});$("#zod").innerHTML=z})();
-function wheel(act){var h="",r1=84,r2=100;for(var i=0;i<36;i++){var a0=(-90+i*10)*Math.PI/180+.012,a1=(-90+i*10+10)*Math.PI/180-.012,P=function(r,a){return(r*Math.cos(a)).toFixed(1)+" "+(r*Math.sin(a)).toFixed(1)};h+='<path d="M'+P(r1,a0)+"A"+r1+" "+r1+" 0 0 1 "+P(r1,a1)+"L"+P(r2,a1)+"A"+r2+" "+r2+" 0 0 0 "+P(r2,a0)+'Z" fill="none" stroke="#e0b873" stroke-width=".8"'+(i==act?' filter="url(#gl)"':"")+"/>"}$("#seg").innerHTML=h}
+function wheel(act){var h="",r1=84,r2=100;for(var i=0;i<36;i++){var a0=(-90+i*10)*Math.PI/180+.012,a1=(-90+i*10+10)*Math.PI/180-.012,P=function(r,a){return(r*Math.cos(a)).toFixed(1)+" "+(r*Math.sin(a)).toFixed(1)};h+='<path d="M'+P(r1,a0)+"A"+r1+" "+r1+" 0 0 1 "+P(r1,a1)+"L"+P(r2,a1)+"A"+r2+" "+r2+" 0 0 0 "+P(r2,a0)+'Z" fill="none" stroke="#f2c879" stroke-width="1.7" stroke-linejoin="round"'+(i==act?' filter="url(#gl)"':"")+"/>"}$("#seg").innerHTML=h}
 function nile(mo){var p=[],i;for(i=0;i<12;i++)p.push([22+i*24.5,92-NL[i]*.72]);var d="M"+p.map(function(q){return q[0]+" "+q[1]}).join("L");var s='<defs><linearGradient id="ng" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4df0ff" stop-opacity=".45"/><stop offset="1" stop-color="#4df0ff" stop-opacity="0"/></linearGradient></defs><path d="'+d+'L'+p[11][0]+' 92L22 92Z" fill="url(#ng)"/><path d="'+d+'" fill="none" stroke="#e0b873" stroke-width="2" stroke-linejoin="round"/><path d="M14 92H290" stroke="#8fa6c4" opacity=".4"/>';for(i=0;i<12;i++)s+='<text x="'+p[i][0]+'" y="104">'+ML[i]+"</text>";s+='<circle cx="'+p[mo][0]+'" cy="'+p[mo][1]+'" r="5" fill="#4df0ff"><animate attributeName="r" values="4;7;4" dur="2s" repeatCount="indefinite"/></circle><text x="14" y="16" style="text-anchor:start">Crue</text><text x="290" y="88" style="text-anchor:end">Étiage</text>';$("#nl").innerHTML=s}
 function render(){
  var g=$("#gd"),h="",i,first=(new Date(vy,vm,1).getDay()+6)%7,n=new Date(vy,vm+1,0).getDate(),tn=new Date();
