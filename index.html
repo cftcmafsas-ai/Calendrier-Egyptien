@@ -190,9 +190,9 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
 .bt:hover, .today:hover { box-shadow: 0 0 15px var(--cy), inset 0 0 10px rgba(77, 240, 255, 0.3); border-color: var(--cy); color: #fff; }
 
 .view-switch{display:flex;justify-content:center;gap:6px;margin:0 auto 12px}
-.view-switch button{min-width:72px;padding:7px 14px;border:1px solid rgba(77,240,255,.28);border-radius:18px;background:rgba(8,28,48,.58);color:#c8efff;font:600 12px inherit;letter-spacing:.06em;cursor:pointer;transition:.2s}
+.view-switch button{min-width:72px;padding:7px 14px;border:1px solid rgba(77,240,255,.28);border-radius:18px;background:rgba(8,28,48,.58);color:#c8efff;font:600 12px Inter,system-ui,sans-serif;letter-spacing:.06em;cursor:pointer;transition:.2s}
 .view-switch button:hover,.view-switch button.active{border-color:var(--cy);color:#fff;background:rgba(77,240,255,.16);box-shadow:0 0 12px rgba(77,240,255,.28)}
-.year-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.week-grid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:5px}.week-grid .c{aspect-ratio:auto;min-height:104px;padding:7px 5px}.week-grid .c b{font-size:16px}.week-grid .c em{font-size:10px}.week-grid .c .st{top:26px}.week-grid .c .mn{top:5px;right:5px}.week-grid .c .event-dot{position:absolute;left:50%;bottom:22px;transform:translateX(-50%)}@media(max-width:520px){.week-grid{gap:3px}.week-grid .c{min-height:82px;padding:5px 2px}.week-grid .c b{font-size:13px}.week-grid .c em{font-size:8px}.week-grid .dw{font-size:9px;letter-spacing:0}}.year-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
 .year-month{min-height:78px;border:1px solid rgba(77,240,255,.24);border-radius:10px;background:rgba(7,25,45,.58);color:#eafaff;padding:10px 6px;cursor:pointer}
 .year-month strong{display:block;color:var(--gl);font:600 13px Cinzel,serif;text-transform:capitalize}
 .year-month span{display:block;margin-top:7px;color:var(--cy);font-size:11px}
@@ -467,7 +467,7 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
   <div class="scanline"></div>
   <div class="nav"><button class="bt" id="pv" aria-label="Mois précédent">‹</button><div class="t"><b id="mt"></b><span id="mr"></span></div><button class="bt" id="nx" aria-label="Mois suivant">›</button></div>
   <button class="today" id="td">Aujourd’hui</button>
-  <div class="view-switch" role="group" aria-label="Mode d’affichage"><button type="button" data-view="day">Jour</button><button type="button" data-view="month" class="active" aria-pressed="true">Mois</button><button type="button" data-view="year">Année</button></div>
+  <div class="view-switch" role="group" aria-label="Mode d’affichage"><button type="button" data-view="day">Jour</button><button type="button" data-view="week">Semaine</button><button type="button" data-view="month" class="active" aria-pressed="true">Mois</button><button type="button" data-view="year">Année</button></div>
   <div class="g" id="gd"></div>
   <div class="dt" id="dt" aria-live="polite"></div>
 </section>
@@ -494,7 +494,19 @@ function nile(mo){var p=[],i;for(i=0;i<12;i++)p.push([22+i*24.5,92-NL[i]*.72]);v
 function render(){
  var g=$("#gd"),h="",i,tn=new Date();
  document.querySelectorAll(".view-switch button").forEach(function(b){var on=b.dataset.view===viewMode;b.classList.toggle("active",on);b.setAttribute("aria-pressed",on?"true":"false")});
- if(viewMode==="year"){
+ if(viewMode==="week"){
+  var weekStart=new Date(sel.y,sel.m,sel.d),weekday=(weekStart.getDay()+6)%7;
+  weekStart.setDate(weekStart.getDate()-weekday);
+  var weekEnd=new Date(weekStart);weekEnd.setDate(weekEnd.getDate()+6);
+  vy=sel.y;vm=sel.m;
+  $("#mt").textContent=weekStart.toLocaleDateString("fr-FR",{day:"numeric",month:"short"})+" – "+weekEnd.toLocaleDateString("fr-FR",{day:"numeric",month:"long",year:"numeric"});
+  $("#mr").textContent="Vue hebdomadaire · du lundi au dimanche";
+  g.className="g week-grid";
+  DW.forEach(function(w){h+='<div class="dw">'+w+"</div>"});
+  for(i=0;i<7;i++){var wd=new Date(weekStart);wd.setDate(weekStart.getDate()+i);h+=cell(wd.getFullYear(),wd.getMonth(),wd.getDate(),0)}
+  g.innerHTML=h;
+  g.querySelectorAll(".c").forEach(function(x){x.onclick=function(){var q=x.dataset.k.split("-");sel={y:+q[0],m:+q[1],d:+q[2]};vy=sel.y;vm=sel.m;render()}});
+ }else if(viewMode==="year"){
   $("#mt").textContent=vy;
   $("#mr").textContent="Choisissez un mois pour afficher son calendrier";
   g.className="year-grid";
@@ -530,8 +542,8 @@ function render(){
 }
 function cell(y,m,d,ot){var dt=new Date(y,m,d),Y=dt.getFullYear(),M=dt.getMonth(),D=dt.getDate(),f=info(Y,M,D),t=new Date(),c="c"+(ot?" ot":"")+(Y==t.getFullYear()&&M==t.getMonth()&&D==t.getDate()?" td":"")+(Y==sel.y&&M==sel.m&&D==sel.d?" sl":"");
  return'<button class="'+c+'" data-k="'+Y+"-"+M+"-"+D+'" aria-label="'+D+" "+MN[M]+" "+Y+', jour égyptien '+(f.c.m>12?"épagomène "+f.c.d:f.c.d+" "+EM[f.mi][0])+'"><b>'+D+"</b>"+moon(lune(Y,M,D),11)+(M==6&&D==20?'<span class="st">★</span>':"")+"<em>"+f.c.d+"</em>"+(f.c.d==1?"<u>"+(f.c.m>12?"Épag.":EM[f.mi][0].slice(0,4))+"</u>":"")+"</button>"}
-$("#pv").onclick=function(){if(viewMode==="day"){var d=new Date(sel.y,sel.m,sel.d-1);sel={y:d.getFullYear(),m:d.getMonth(),d:d.getDate()};vy=sel.y;vm=sel.m}else if(viewMode==="year"){vy--}else{vm--;if(vm<0){vm=11;vy--}}render()};
-$("#nx").onclick=function(){if(viewMode==="day"){var d=new Date(sel.y,sel.m,sel.d+1);sel={y:d.getFullYear(),m:d.getMonth(),d:d.getDate()};vy=sel.y;vm=sel.m}else if(viewMode==="year"){vy++}else{vm++;if(vm>11){vm=0;vy++}}render()};
+$("#pv").onclick=function(){if(viewMode==="day"||viewMode==="week"){var d=new Date(sel.y,sel.m,sel.d-(viewMode==="week"?7:1));sel={y:d.getFullYear(),m:d.getMonth(),d:d.getDate()};vy=sel.y;vm=sel.m}else if(viewMode==="year"){vy--}else{vm--;if(vm<0){vm=11;vy--}}render()};
+$("#nx").onclick=function(){if(viewMode==="day"||viewMode==="week"){var d=new Date(sel.y,sel.m,sel.d+(viewMode==="week"?7:1));sel={y:d.getFullYear(),m:d.getMonth(),d:d.getDate()};vy=sel.y;vm=sel.m}else if(viewMode==="year"){vy++}else{vm++;if(vm>11){vm=0;vy++}}render()};
 document.querySelectorAll(".view-switch button").forEach(function(b){b.addEventListener("click",function(){viewMode=b.dataset.view;if(viewMode==="day"){vy=sel.y;vm=sel.m}render()})});
 $("#td").onclick=function(){var t=new Date();sel={y:t.getFullYear(),m:t.getMonth(),d:t.getDate()};vy=sel.y;vm=sel.m;render()};
 (function(){var f=$("#fx"),h="";for(var i=0;i<56;i++){var s=2+Math.random()*3;h+='<i class="'+(i%3?"":"g")+'" style="left:'+(Math.random()*100).toFixed(1)+"%;width:"+s+"px;height:"+s+"px;animation-duration:"+(10+Math.random()*14).toFixed(1)+"s;animation-delay:-"+(Math.random()*20).toFixed(1)+'s"></i>'}for(var j=0;j<24;j++){h+='<i class="st" style="left:'+(Math.random()*100).toFixed(1)+"%;font-size:"+(8+Math.random()*10).toFixed(0)+"px;animation-duration:"+(12+Math.random()*16).toFixed(1)+"s;animation-delay:-"+(Math.random()*26).toFixed(1)+'s"></i>'}f.innerHTML=h})();
