@@ -397,6 +397,18 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
 .cal .agenda-form-page .agenda-form{position:relative;z-index:3}
 @media(max-width:899px){.cal.agenda-open .agenda-form-page{padding:24px 16px 20px}}
 
+
+/* Actions agenda et pièces jointes */
+.event-actions,.attachment-row{display:flex;gap:6px;flex-wrap:wrap;align-items:center;margin-left:auto}
+.event-actions button,.attachment-row button{border:1px solid rgba(224,184,115,.55);border-radius:7px;padding:5px 8px;color:#fce8b2;background:rgba(5,13,31,.35);font:inherit;font-size:11px;cursor:pointer}
+.agenda-tools button:disabled{opacity:.35;cursor:not-allowed}
+.agenda-form small{font-size:10px;color:var(--mut)}
+.attachment-current{display:grid;gap:6px;font-size:11px;color:var(--gl)}
+.attachment-row{justify-content:space-between;border-bottom:1px solid rgba(224,184,115,.2);padding:5px 0}
+.attachment-row span{overflow-wrap:anywhere;flex:1}
+.event-item{justify-content:space-between}
+@media(max-width:520px){.event-item{flex-wrap:wrap}.event-actions{width:100%;margin-left:0}.agenda-tools button{flex:1}}
+
 /* Roue des 36 décans intégrée sous le titre des saisons */
 .info .holo { width: 100%; margin: 18px auto 0; }
 .info .holo::after { right: 8%; top: 3%; }
@@ -539,23 +551,76 @@ const selectedISO=()=>iso(sel.y,sel.m,sel.d);
 const activeAgenda=()=>agendas.find(a=>a.id===activeId);
 const calendarPage=$('.cal');
 const agendaPage=document.createElement('section');agendaPage.className='agenda-page agenda-form-page';agendaPage.setAttribute('aria-labelledby','agendaPageTitle');
-agendaPage.innerHTML='<button class="agenda-close" type="button" aria-label="Retour au calendrier">‹</button><h2 id="agendaPageTitle">Créer un nouvel agenda</h2><p class="intro">Cette deuxième page du livre est réservée à la création de ton agenda.</p><form class="agenda-form"><label>Nom de l’agenda<input name="agendaName" maxlength="60" required placeholder="Ex. Personnel, professionnel, famille…"></label><label>Couleur de l’agenda<input name="agendaColor" type="color" value="#4df0ff"></label><label>Première note ou rendez-vous<input name="eventTitle" maxlength="100" placeholder="Ce que tu souhaites noter"></label><label>Date<input name="eventDate" type="date"></label><label>Heure<input name="eventTime" type="time"></label><label>Notes / description<textarea name="eventDesc" placeholder="Détails, lieu, idées, choses à faire…"></textarea></label><div class="form-actions"><button type="button" data-cancel>Retour au calendrier</button><button class="primary" type="submit">Enregistrer l’agenda</button></div></form>';
+agendaPage.innerHTML='<button class="agenda-close" type="button" aria-label="Retour au calendrier">‹</button><h2 id="agendaPageTitle">Créer un nouvel agenda</h2><p class="intro">Cette deuxième page du livre est réservée à la gestion de ton agenda.</p><form class="agenda-form"><label>Nom de l’agenda<input name="agendaName" maxlength="60" required placeholder="Ex. Personnel, professionnel, famille…"></label><label>Couleur de l’agenda<input name="agendaColor" type="color" value="#4df0ff"></label><label>Titre du rendez-vous ou de la tâche<input name="eventTitle" maxlength="120" placeholder="Titre"></label><label>Date<input name="eventDate" type="date"></label><label>Heure<input name="eventTime" type="time"></label><label>Lieu<input name="eventLocation" maxlength="180" placeholder="Adresse ou lieu"></label><label>Répétition<select name="eventRepeat"><option value="none">Aucune</option><option value="daily">Tous les jours</option><option value="weekly">Toutes les semaines</option><option value="monthly">Tous les mois</option><option value="yearly">Tous les ans</option></select></label><label>Rappel<select name="eventReminder"><option value="none">Aucun</option><option value="at">À l’heure du rendez-vous</option><option value="5">5 minutes avant</option><option value="15">15 minutes avant</option><option value="30">30 minutes avant</option><option value="60">1 heure avant</option><option value="1440">1 jour avant</option></select></label><label>Notes / description<textarea name="eventDesc" placeholder="Détails, lieu, idées, choses à faire…"></textarea></label><label>Pièces jointes<input name="eventFiles" type="file" multiple><small>Les fichiers seront déposés dans l’espace Mon Univers.</small></label><div class="attachment-current" aria-live="polite"></div><div class="form-actions"><button type="button" data-cancel>Retour au calendrier</button><button class="primary" type="submit">Enregistrer</button></div></form>';
 calendarPage.appendChild(agendaPage);const form=agendaPage.querySelector('form');
-function openPage(mode){if(mode==='event'&&activeId==='all'&&agendas.length)activeId=agendas[0].id;const isNew=mode==='new';$('#agendaPageTitle').textContent=isNew?'Créer un nouvel agenda':'Ajouter une note à l’agenda';agendaPage.querySelector('.intro').textContent=isNew?'Renseigne les informations de ton nouvel agenda sur cette deuxième page.':'Ajoute ton rendez-vous ou ta note sur cette deuxième page.';form.elements.agendaName.closest('label').style.display=isNew?'grid':'none';form.elements.agendaColor.closest('label').style.display=isNew?'grid':'none';form.elements.agendaName.required=isNew;form.elements.agendaName.value='';form.elements.agendaColor.value='#4df0ff';form.elements.eventTitle.value='';form.elements.eventDate.value=selectedISO();form.elements.eventTime.value='';form.elements.eventDesc.value='';form.dataset.mode=mode;calendarPage.classList.add('agenda-open');agendaPage.scrollTop=0;setTimeout(()=>form.elements[isNew?'agendaName':'eventTitle'].focus(),350);}
+const fileBucket='mon-univers';
+const attachmentPath=(agendaId,eventId,file)=>user.id+'/'+APP+'/agendas/'+agendaId+'/'+eventId+'/'+crypto.randomUUID()+'-'+String(file.name||'fichier').replace(/[^a-zA-Z0-9._-]/g,'_');
+async function uploadAttachments(files,agendaId,eventId){
+ const out=[];for(const file of Array.from(files||[])){const path=attachmentPath(agendaId,eventId,file);const up=await db.storage.from(fileBucket).upload(path,file,{cacheControl:'3600',upsert:false,contentType:file.type||'application/octet-stream'});if(up.error)throw up.error;out.push({name:file.name,type:file.type||'application/octet-stream',size:file.size,path});}return out;
+}
+async function removeAttachments(files){const paths=(files||[]).map(x=>x.path).filter(Boolean);if(!paths.length)return;const r=await db.storage.from(fileBucket).remove(paths);if(r.error)throw r.error;}
+async function showAttachments(event){
+ const box=form.querySelector('.attachment-current');if(!box)return;
+ const items=event?.attachments||[];box.innerHTML=items.length?'<strong>Fichiers déjà joints</strong>'+items.map((f,i)=>'<div class="attachment-row"><span>'+esc(f.name)+'</span><button type="button" data-download-attachment="'+i+'">Ouvrir</button><button type="button" data-remove-attachment="'+i+'">Retirer</button></div>').join(''):'';
+ box.querySelectorAll('[data-download-attachment]').forEach(b=>b.onclick=async()=>{const f=items[+b.dataset.downloadAttachment];const r=await db.storage.from(fileBucket).createSignedUrl(f.path,300);if(r.error){alert('Ouverture impossible : '+r.error.message);return;}window.open(r.data.signedUrl,'_blank','noopener');});
+ box.querySelectorAll('[data-remove-attachment]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.removeAttachment,f=items[i];if(!confirm('Retirer la pièce jointe « '+f.name+' » ?'))return;try{await removeAttachments([f]);items.splice(i,1);const a=activeAgenda(),ev=a?.events?.find(x=>x.id===form.dataset.eventId);if(ev){ev.attachments=items;await persistAgenda(a);}await showAttachments(ev||{attachments:items});}catch(err){alert('Retrait impossible : '+err.message);}});
+}
+function openPage(mode,eventId){
+ let a=activeAgenda();if((mode==='event'||mode==='edit-event')&&activeId==='all'&&agendas.length){activeId=agendas[0].id;a=activeAgenda();}
+ const isNew=mode==='new',isAgendaEdit=mode==='edit-agenda',isEventEdit=mode==='edit-event';
+ const ev=isEventEdit?a?.events?.find(x=>x.id===eventId):null;
+ if(isEventEdit&&!ev){alert('Ce rendez-vous est introuvable.');return;}
+ $('#agendaPageTitle').textContent=isNew?'Créer un nouvel agenda':isAgendaEdit?'Modifier l’agenda':isEventEdit?'Modifier le rendez-vous':'Ajouter un rendez-vous';
+ agendaPage.querySelector('.intro').textContent=isNew?'Crée ton agenda et ajoute éventuellement un premier rendez-vous.':isAgendaEdit?'Modifie les informations de cet agenda.':isEventEdit?'Modifie les détails, les rappels et les pièces jointes.':'Ajoute un rendez-vous à ton agenda.';
+ form.elements.agendaName.closest('label').style.display=(isNew||isAgendaEdit)?'grid':'none';form.elements.agendaColor.closest('label').style.display=(isNew||isAgendaEdit)?'grid':'none';
+ form.elements.agendaName.required=isNew||isAgendaEdit;form.elements.agendaName.value=(isAgendaEdit?a?.name:'')||'';form.elements.agendaColor.value=(isAgendaEdit?a?.color:'#4df0ff')||'#4df0ff';
+ form.elements.eventTitle.value=ev?.title||'';form.elements.eventDate.value=ev?.date||selectedISO();form.elements.eventTime.value=ev?.time||'';form.elements.eventLocation.value=ev?.location||'';form.elements.eventRepeat.value=ev?.repeat||'none';form.elements.eventReminder.value=String(ev?.reminder??'none');form.elements.eventDesc.value=ev?.description||'';form.elements.eventFiles.value='';
+ form.dataset.mode=mode;form.dataset.eventId=eventId||'';showAttachments(ev||{attachments:[]});calendarPage.classList.add('agenda-open');agendaPage.scrollTop=0;setTimeout(()=>form.elements[isNew||isAgendaEdit?'agendaName':'eventTitle'].focus(),350);
+}
 function closePage(){calendarPage.classList.remove('agenda-open')}
 agendaPage.querySelector('.agenda-close').onclick=closePage;agendaPage.querySelector('[data-cancel]').onclick=closePage;document.addEventListener('keydown',e=>{if(e.key==='Escape')closePage()});
-form.onsubmit=async e=>{e.preventDefault();if(busy)return;busy=true;const submit=form.querySelector('[type=submit]');submit.disabled=true;try{const mode=form.dataset.mode,title=form.elements.eventTitle.value.trim(),date=form.elements.eventDate.value||selectedISO();let a=activeAgenda();if(mode==='new'){a={id:'ag-'+crypto.randomUUID(),name:form.elements.agendaName.value.trim(),color:form.elements.agendaColor.value,events:[]};}if(!a)throw new Error('Crée d’abord un agenda.');if(title)a.events.push({id:'ev-'+crypto.randomUUID(),title,date,time:form.elements.eventTime.value,description:form.elements.eventDesc.value.trim()});await persistAgenda(a);if(mode==='new'){agendas.push(a);activeId=a.id;}closePage();refreshTools();render();}catch(err){alert('Enregistrement dans Mon Univers impossible : '+(err.message||err));}finally{busy=false;submit.disabled=false;}};
-const tools=document.createElement('div');tools.className='agenda-tools';tools.innerHTML='<select aria-label="Choisir un agenda"><option value="all">Tous les agendas</option></select><button type="button" data-new>＋ Créer un agenda</button><button type="button" data-event>＋ Ajouter une note</button>';$('#td').insertAdjacentElement('afterend',tools);const picker=tools.querySelector('select');
-function refreshTools(){picker.innerHTML='<option value="all">Tous les agendas</option>'+agendas.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('');picker.value=activeId;tools.querySelector('[data-event]').disabled=!agendas.length;}
-picker.onchange=()=>{activeId=picker.value;render()};
+form.onsubmit=async e=>{
+ e.preventDefault();if(busy)return;busy=true;const submit=form.querySelector('[type=submit]');submit.disabled=true;
+ try{
+  const mode=form.dataset.mode,title=form.elements.eventTitle.value.trim(),date=form.elements.eventDate.value||selectedISO();let a=activeAgenda();
+  if(mode==='new')a={id:'ag-'+crypto.randomUUID(),name:form.elements.agendaName.value.trim(),color:form.elements.agendaColor.value,events:[]};
+  if(!a)throw new Error('Choisis ou crée d’abord un agenda.');
+  if(mode==='edit-agenda'){a.name=form.elements.agendaName.value.trim();a.color=form.elements.agendaColor.value;await persistAgenda(a);}
+  else if(mode==='new'||mode==='event'||mode==='edit-event'){
+   if(!title)throw new Error('Indique le titre du rendez-vous.');
+   let ev=mode==='edit-event'?a.events.find(x=>x.id===form.dataset.eventId):null;
+   if(!ev){ev={id:'ev-'+crypto.randomUUID(),attachments:[]};a.events.push(ev);}
+   Object.assign(ev,{title,date,time:form.elements.eventTime.value,location:form.elements.eventLocation.value.trim(),repeat:form.elements.eventRepeat.value,reminder:form.elements.eventReminder.value,description:form.elements.eventDesc.value.trim()});
+   const added=await uploadAttachments(form.elements.eventFiles.files,a.id,ev.id);ev.attachments=[...(ev.attachments||[]),...added];
+   await persistAgenda(a);
+   if(mode==='new'){agendas.push(a);activeId=a.id;}
+  }
+  closePage();refreshTools();render();
+ }catch(err){alert('Enregistrement dans Mon Univers impossible : '+(err.message||err));}
+ finally{busy=false;submit.disabled=false;}
+};
+const tools=document.createElement('div');tools.className='agenda-tools';tools.innerHTML='<select aria-label="Choisir un agenda"><option value="all">Tous les agendas</option></select><button type="button" data-new>＋ Créer un agenda</button><button type="button" data-event>＋ Ajouter un rendez-vous</button><button type="button" data-edit-agenda>Modifier l’agenda</button><button type="button" data-delete-agenda>Supprimer l’agenda</button>';$('#td').insertAdjacentElement('afterend',tools);const picker=tools.querySelector('select');
+function refreshTools(){picker.innerHTML='<option value="all">Tous les agendas</option>'+agendas.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('');picker.value=activeId;tools.querySelector('[data-event]').disabled=!agendas.length;tools.querySelector('[data-edit-agenda]').disabled=activeId==='all';tools.querySelector('[data-delete-agenda]').disabled=activeId==='all';}
+picker.onchange=()=>{activeId=picker.value;render();refreshTools()};
 tools.querySelector('[data-new]').onclick=()=>openPage('new');
 tools.querySelector('[data-event]').onclick=()=>openPage(agendas.length?'event':'new');
-function todaysEvents(){return agendas.filter(a=>activeId==='all'||a.id===activeId).flatMap(a=>(a.events||[]).filter(e=>e.date===selectedISO()).map(e=>({...e,agenda:a.name,color:a.color})));}
-const baseRender=render;render=function(){baseRender();document.querySelectorAll('.c').forEach(cell=>{const k=cell.dataset.k,bits=k.split('-'),date=iso(+bits[0],+bits[1],+bits[2]);if(agendas.some(a=>(activeId==='all'||a.id===activeId)&&(a.events||[]).some(e=>e.date===date))){const dot=document.createElement('i');dot.className='event-dot';cell.appendChild(dot);}});const ev=todaysEvents(),area=$('#dt');let block='<div class="event-list"><h3>Mes notes et rendez-vous</h3>';if(!ev.length)block+='<p style="color:var(--mut);font-size:12px">Aucun événement inscrit pour cette date.</p>';ev.forEach(e=>{block+='<div class="event-item" style="--event-color:'+esc(e.color)+'"><div><b>'+esc(e.title)+'</b><small>'+esc(e.agenda)+(e.time?' · '+esc(e.time):'')+'</small>'+(e.description?'<div style="font-size:12px;margin-top:4px">'+esc(e.description)+'</div>':'')+'</div><button type="button" data-delete-event="'+esc(e.id)+'" data-agenda-id="'+esc(agendas.find(a=>a.name===e.agenda)?.id||'')+'" aria-label="Supprimer le rendez-vous">×</button></div>';});area.insertAdjacentHTML('beforeend',block+'</div>');};
-$('#dt').addEventListener('click',async e=>{const b=e.target.closest('[data-delete-event]');if(!b)return;const a=agendas.find(x=>x.id===b.dataset.agendaId);if(!a)return;if(!confirm('Supprimer ce rendez-vous ?'))return;a.events=(a.events||[]).filter(x=>x.id!==b.dataset.deleteEvent);try{await persistAgenda(a);render();}catch(err){alert('Suppression non enregistrée : '+err.message);}});
-const deleteButton=document.createElement('button');deleteButton.type='button';deleteButton.className='agenda-delete';deleteButton.textContent='Supprimer cet agenda';deleteButton.onclick=async()=>{const a=activeAgenda();if(!a||!confirm('Supprimer l’agenda « '+a.name+' » et ses rendez-vous ?'))return;try{await deleteAgenda(a);activeId='all';refreshTools();render();}catch(err){alert('Suppression impossible : '+err.message);}};tools.append(deleteButton);
-picker.addEventListener('change',()=>{deleteButton.hidden=activeId==='all';});deleteButton.hidden=true;
-async function start(){try{user=await getUser();if(!user){refreshTools();render();return;}await loadAgendas();const params=new URLSearchParams(location.search);const requested=params.get('id');if(requested&&agendas.some(a=>a.id===requested))activeId=requested;refreshTools();deleteButton.hidden=activeId==='all';render();}catch(err){refreshTools();render();}}
+tools.querySelector('[data-edit-agenda]').onclick=()=>openPage('edit-agenda');
+tools.querySelector('[data-delete-agenda]').onclick=async()=>{const a=activeAgenda();if(!a||!confirm('Supprimer l’agenda « '+a.name+' », ses rendez-vous et leurs pièces jointes ?'))return;try{for(const ev of a.events||[])await removeAttachments(ev.attachments||[]);await deleteAgenda(a);activeId='all';refreshTools();render();}catch(err){alert('Suppression impossible : '+err.message);}};
+function todaysEvents(){return agendas.filter(a=>activeId==='all'||a.id===activeId).flatMap(a=>(a.events||[]).filter(e=>e.date===selectedISO()).map(e=>({...e,agenda:a.name,agendaId:a.id,color:a.color})));}
+const baseRender=render;render=function(){
+ baseRender();document.querySelectorAll('.c').forEach(cell=>{const k=cell.dataset.k,bits=k.split('-'),date=iso(+bits[0],+bits[1],+bits[2]);if(agendas.some(a=>(activeId==='all'||a.id===activeId)&&(a.events||[]).some(e=>e.date===date))){const dot=document.createElement('i');dot.className='event-dot';cell.appendChild(dot);}});
+ const ev=todaysEvents(),area=$('#dt');let block='<div class="event-list"><h3>Mes rendez-vous et tâches</h3>';
+ if(!ev.length)block+='<p style="color:var(--mut);font-size:12px">Aucun événement inscrit pour cette date.</p>';
+ ev.forEach(e=>{block+='<div class="event-item" style="--event-color:'+esc(e.color)+'"><div><b>'+esc(e.title)+'</b><small>'+esc(e.agenda)+(e.time?' · '+esc(e.time):'')+(e.location?' · '+esc(e.location):'')+'</small>'+(e.description?'<div style="font-size:12px;margin-top:4px">'+esc(e.description)+'</div>':'')+(e.attachments?.length?'<small>📎 '+e.attachments.length+' pièce(s) jointe(s)</small>':'')+'</div><div class="event-actions"><button type="button" data-edit-event="'+esc(e.id)+'" data-agenda-id="'+esc(e.agendaId)+'">Modifier</button><button type="button" data-delete-event="'+esc(e.id)+'" data-agenda-id="'+esc(e.agendaId)+'">Supprimer</button></div></div>';});
+ area.insertAdjacentHTML('beforeend',block+'</div>');
+};
+$('#dt').addEventListener('click',async e=>{
+ const edit=e.target.closest('[data-edit-event]');if(edit){activeId=edit.dataset.agendaId;refreshTools();openPage('edit-event',edit.dataset.editEvent);return;}
+ const b=e.target.closest('[data-delete-event]');if(!b)return;const a=agendas.find(x=>x.id===b.dataset.agendaId),ev=a?.events?.find(x=>x.id===b.dataset.deleteEvent);if(!a||!ev)return;
+ if(!confirm('Supprimer ce rendez-vous et ses pièces jointes ?'))return;
+ try{await removeAttachments(ev.attachments||[]);a.events=a.events.filter(x=>x.id!==ev.id);await persistAgenda(a);render();}catch(err){alert('Suppression non enregistrée : '+err.message);}
+});
+async function start(){try{user=await getUser();if(!user){refreshTools();render();return;}await loadAgendas();const params=new URLSearchParams(location.search);const requested=params.get('id');if(requested&&agendas.some(a=>a.id===requested))activeId=requested;refreshTools();render();}catch(err){refreshTools();render();alert('Connexion ou chargement de Mon Univers impossible : '+err.message);}}
 start();
 </script>
 
