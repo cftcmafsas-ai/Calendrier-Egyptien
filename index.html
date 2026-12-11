@@ -71,12 +71,6 @@ main { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; paddin
   background: radial-gradient(ellipse at 50% 100%, rgba(77, 240, 255, 0.5), transparent 70%);
   filter: blur(15px);
 }
-.holo::after {
-  content: ""; position: absolute; right: calc(50% - min(48vw, 260px)); top: 4%;
-  width: 46px; height: 46px; border-radius: 50%;
-  background: radial-gradient(circle at 35% 35%, #fff, #bcd2ee 60%, #6f86a8);
-  box-shadow: 0 0 30px rgba(200, 225, 255, 0.9);
-}
 .wheel { position: relative; width: min(86vw, 460px); transform: scale(.78); transform-origin: top center; filter: drop-shadow(0 0 18px rgba(38, 215, 255, 0.85)) drop-shadow(0 0 38px rgba(38, 215, 255, 0.45)); }
 .wheel > circle:first-of-type { fill: none; stroke: #4df0ff; }
 .spin { transform-origin: 0 0; animation: sp 90s linear infinite; }
@@ -298,7 +292,6 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
   .c em { font-size: 9px; }
   .cover { padding: 12px; }
   .pg { padding: 16px 12px 20px; }
-  .holo::after { right: 2px; top: 2%; width: 34px; height: 34px; }
   .scanline { display: none; }
 }
 @media (prefers-reduced-motion: reduce) {
@@ -390,7 +383,6 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
 /* Roue des 36 décans intégrée sous le titre des saisons */
 .info .holo { width: 100%; margin: 18px auto 0; }
 .info .wheel { width: min(100%, 300px); }
-.info .holo::after { right: 8%; top: 3%; }
 </style>
 </head>
 <body>
