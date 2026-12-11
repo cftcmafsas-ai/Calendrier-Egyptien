@@ -189,6 +189,19 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
 .today { display: block; margin: 0 auto 12px; padding: 4px 16px; font-size: 12.5px; border-radius: 20px; }
 .bt:hover, .today:hover { box-shadow: 0 0 15px var(--cy), inset 0 0 10px rgba(77, 240, 255, 0.3); border-color: var(--cy); color: #fff; }
 
+.view-switch{display:flex;justify-content:center;gap:6px;margin:0 auto 12px}
+.view-switch button{min-width:72px;padding:7px 14px;border:1px solid rgba(77,240,255,.28);border-radius:18px;background:rgba(8,28,48,.58);color:#c8efff;font:600 12px inherit;letter-spacing:.06em;cursor:pointer;transition:.2s}
+.view-switch button:hover,.view-switch button.active{border-color:var(--cy);color:#fff;background:rgba(77,240,255,.16);box-shadow:0 0 12px rgba(77,240,255,.28)}
+.year-grid{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:9px}
+.year-month{min-height:78px;border:1px solid rgba(77,240,255,.24);border-radius:10px;background:rgba(7,25,45,.58);color:#eafaff;padding:10px 6px;cursor:pointer}
+.year-month strong{display:block;color:var(--gl);font:600 13px Cinzel,serif;text-transform:capitalize}
+.year-month span{display:block;margin-top:7px;color:var(--cy);font-size:11px}
+.year-month.selected{border-color:var(--cy);box-shadow:0 0 14px rgba(77,240,255,.3)}
+.day-focus{grid-column:1/-1;min-height:150px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;border:1px solid rgba(77,240,255,.28);border-radius:14px;background:radial-gradient(circle,rgba(77,240,255,.13),rgba(7,25,45,.62));padding:20px}
+.day-focus .day-number{font: bold 64px Cinzel,serif;color:var(--gl);text-shadow:0 0 20px rgba(77,240,255,.45)}
+.day-focus .day-name{color:#eafaff;font-size:16px;text-transform:capitalize}
+.day-focus .day-egypt{margin-top:8px;color:var(--cy);font-size:12px}
+@media(max-width:520px){.year-grid{grid-template-columns:repeat(2,minmax(0,1fr))}.view-switch button{min-width:64px;padding:7px 10px}}
 /* --- CALENDRIER --- */
 .g { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; }
 .dw { text-align: center; font-size: 11.5px; color: var(--gold); letter-spacing: 0.08em; padding: 4px 0; text-shadow: 0 0 8px rgba(224, 184, 115, 0.6); }
@@ -454,6 +467,7 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
   <div class="scanline"></div>
   <div class="nav"><button class="bt" id="pv" aria-label="Mois précédent">‹</button><div class="t"><b id="mt"></b><span id="mr"></span></div><button class="bt" id="nx" aria-label="Mois suivant">›</button></div>
   <button class="today" id="td">Aujourd’hui</button>
+  <div class="view-switch" role="group" aria-label="Mode d’affichage"><button type="button" data-view="day">Jour</button><button type="button" data-view="month" class="active" aria-pressed="true">Mois</button><button type="button" data-view="year">Année</button></div>
   <div class="g" id="gd"></div>
   <div class="dt" id="dt" aria-live="polite"></div>
 </section>
@@ -472,33 +486,53 @@ function lune(y,m,d){var s=29.530588,t=(Date.UTC(y,m,d,12)-Date.UTC(2000,0,6,18,
 function moon(p,s){var r=6,c=Math.cos(2*Math.PI*p),rx=Math.abs(c)*r,w=p<.5,a=w?1:0,b=w?(c>0?0:1):(c>0?1:0);return'<svg class="mn" width="'+s+'" height="'+s+'" viewBox="-7 -7 14 14" aria-hidden="true"><circle r="6" fill="none" stroke="currentColor" opacity=".5"/><path d="M0 -6A6 6 0 0 '+a+' 0 6A'+rx.toFixed(2)+' 6 0 0 '+b+' 0 -6Z" fill="currentColor"/></svg>'}
 function info(y,m,d){var c=cop(rd(y,m,d)),mi=c.m-1,doy=(c.m-1)*30+c.d;return{c:c,mi:mi,seas:c.m>12?-1:Math.floor(mi/4),dec:c.m>12?-1:Math.ceil(doy/10)-1}}
 var now=new Date(),sel={y:now.getFullYear(),m:now.getMonth(),d:now.getDate()},vy=sel.y,vm=sel.m;
+var viewMode="month";
 // roue
 (function(){var z="";"♈♉♊♋♌♍♎♏♐♑♒♓".split("").forEach(function(g,i){var a=(i*30+15-90)*Math.PI/180;z+='<text x="'+(66*Math.cos(a)).toFixed(1)+'" y="'+(66*Math.sin(a)+4).toFixed(1)+'" transform="rotate('+(i*30+15)+' '+(66*Math.cos(a)).toFixed(1)+' '+(66*Math.sin(a)).toFixed(1)+')">'+g+"\uFE0E</text>"});$("#zod").innerHTML=z})();
 function wheel(act){var h="",r1=84,r2=100;for(var i=0;i<36;i++){var a0=(-90+i*10)*Math.PI/180+.012,a1=(-90+i*10+10)*Math.PI/180-.012,P=function(r,a){return(r*Math.cos(a)).toFixed(1)+" "+(r*Math.sin(a)).toFixed(1)};h+='<path d="M'+P(r1,a0)+"A"+r1+" "+r1+" 0 0 1 "+P(r1,a1)+"L"+P(r2,a1)+"A"+r2+" "+r2+" 0 0 0 "+P(r2,a0)+'Z" fill="none" stroke="#f2c879" stroke-width="1.7" stroke-linejoin="round"'+(i==act?' filter="url(#gl)"':"")+"/>"}$("#seg").innerHTML=h}
 function nile(mo){var p=[],i;for(i=0;i<12;i++)p.push([22+i*24.5,92-NL[i]*.72]);var d="M"+p.map(function(q){return q[0]+" "+q[1]}).join("L");var s='<defs><linearGradient id="ng" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4df0ff" stop-opacity=".45"/><stop offset="1" stop-color="#4df0ff" stop-opacity="0"/></linearGradient></defs><path d="'+d+'L'+p[11][0]+' 92L22 92Z" fill="url(#ng)"/><path d="'+d+'" fill="none" stroke="#e0b873" stroke-width="2" stroke-linejoin="round"/><path d="M14 92H290" stroke="#8fa6c4" opacity=".4"/>';for(i=0;i<12;i++)s+='<text x="'+p[i][0]+'" y="104">'+ML[i]+"</text>";s+='<circle cx="'+p[mo][0]+'" cy="'+p[mo][1]+'" r="5" fill="#4df0ff"><animate attributeName="r" values="4;7;4" dur="2s" repeatCount="indefinite"/></circle><text x="14" y="16" style="text-anchor:start">Crue</text><text x="290" y="88" style="text-anchor:end">Étiage</text>';$("#nl").innerHTML=s}
 function render(){
- var g=$("#gd"),h="",i,first=(new Date(vy,vm,1).getDay()+6)%7,n=new Date(vy,vm+1,0).getDate(),tn=new Date();
- DW.forEach(function(w){h+='<div class="dw">'+w+"</div>"});
- var pm=new Date(vy,vm,0).getDate();
- for(i=0;i<first;i++){h+=cell(vy,vm-1,pm-first+1+i,1)}
- for(i=1;i<=n;i++)h+=cell(vy,vm,i,0);
- var tot=first+n,rest=(7-tot%7)%7;for(i=1;i<=rest;i++)h+=cell(vy,vm+1,i,1);
- g.innerHTML=h;
- $("#mt").textContent=MN[vm]+" "+vy;
- var a=info(vy,vm,1),b=info(vy,vm,n),ns=[EM[a.mi][0]];if(b.mi!=a.mi)ns.push(EM[b.mi][0]);$("#mr").textContent="Mois égyptien : "+ns.join(" – ");
- var s=info(sel.y,sel.m,sel.d),dd=new Date(sel.y,sel.m,sel.d),p=lune(sel.y,sel.m,sel.d),pi=Math.round(p*8)%8,ill=Math.round((1-Math.cos(2*Math.PI*p))/2*100),e=EM[s.mi];
+ var g=$("#gd"),h="",i,tn=new Date();
+ document.querySelectorAll(".view-switch button").forEach(function(b){var on=b.dataset.view===viewMode;b.classList.toggle("active",on);b.setAttribute("aria-pressed",on?"true":"false")});
+ if(viewMode==="year"){
+  $("#mt").textContent=vy;
+  $("#mr").textContent="Choisissez un mois pour afficher son calendrier";
+  g.className="year-grid";
+  for(i=0;i<12;i++){h+='<button type="button" class="year-month'+(i===vm?' selected':'')+'" data-month="'+i+'"><strong>'+MN[i]+'</strong><span>'+new Date(vy,i+1,0).getDate()+' jours · '+(i===vm?'Mois sélectionné':'Voir le mois')+'</span></button>'}
+  g.innerHTML=h;
+  g.querySelectorAll("[data-month]").forEach(function(b){b.onclick=function(){vm=+b.dataset.month;sel={y:vy,m:vm,d:Math.min(sel.d,new Date(vy,vm+1,0).getDate())};viewMode="month";render()}});
+ }else if(viewMode==="day"){
+  var chosen=new Date(sel.y,sel.m,sel.d),fday=info(sel.y,sel.m,sel.d);
+  $("#mt").textContent=chosen.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"});
+  $("#mr").textContent="Vue journalière · sélectionnez un autre jour avec les flèches";
+  g.className="g day-view";
+  g.innerHTML='<div class="day-focus"><span class="day-name">'+chosen.toLocaleDateString("fr-FR",{weekday:"long"})+'</span><strong class="day-number">'+sel.d+'</strong><span class="day-name">'+MN[sel.m]+' '+sel.y+'</span><span class="day-egypt">'+(fday.c.m>12?'Jour épagomène '+fday.c.d: fday.c.d+' · '+EM[fday.mi][0])+'</span></div>';
+ }else{
+  g.className="g";
+  var first=(new Date(vy,vm,1).getDay()+6)%7,n=new Date(vy,vm+1,0).getDate();
+  DW.forEach(function(w){h+='<div class="dw">'+w+"</div>"});
+  var pm=new Date(vy,vm,0).getDate();
+  for(i=0;i<first;i++){h+=cell(vy,vm-1,pm-first+1+i,1)}
+  for(i=1;i<=n;i++)h+=cell(vy,vm,i,0);
+  var tot=first+n,rest=(7-tot%7)%7;for(i=1;i<=rest;i++)h+=cell(vy,vm+1,i,1);
+  g.innerHTML=h;
+  $("#mt").textContent=MN[vm]+" "+vy;
+  var a=info(vy,vm,1),b=info(vy,vm,n),ns=[EM[a.mi][0]];if(b.mi!=a.mi)ns.push(EM[b.mi][0]);$("#mr").textContent="Mois égyptien : "+ns.join(" – ");
+  g.querySelectorAll(".c").forEach(function(x){x.onclick=function(){var q=x.dataset.k.split("-");sel={y:+q[0],m:+q[1],d:+q[2]};if(x.classList.contains("ot")){vy=sel.y;vm=sel.m}render()}});
+ }
+ var sday=info(sel.y,sel.m,sel.d),dd=new Date(sel.y,sel.m,sel.d),p=lune(sel.y,sel.m,sel.d),pi=Math.round(p*8)%8,ill=Math.round((1-Math.cos(2*Math.PI*p))/2*100),e=EM[sday.mi];
  var sop=(sel.m==6&&sel.d==20)?'<div class="row"><span class="cz" style="color:var(--cy)">★</span> Lever héliaque de Sopdet (Sirius)</div>':"";
- $("#dt").innerHTML='<div class="d1">'+dd.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+'</div><div class="d2">'+(s.c.m>12?s.c.d+"ᵉ jour épagomène":s.c.d+" "+e[0])+'</div><div class="d3">'+(s.c.m>12?"Heriu Renpet":"Saison d’"+["Akhet","Peret","Shemou"][s.seas]+" · Mois "+s.c.m+" sur 12 · Décan "+(s.dec+1)+" sur 36")+" · An copte "+s.c.y+'</div><div class="row">'+moon(p,22)+"<span>"+PH[pi]+" · "+ill+" % illuminée</span></div>"+sop+'<div class="int"><small>Intention · '+e[1]+"</small><div>"+e[2]+"</div></div>";
- for(i=0;i<3;i++){var season=$("#s"+i);if(season)season.className=season.className.replace(" on","")+(s.seas==i?" on":"");}
- $("#ep").className="pan epa"+(s.c.m>12?" on":"");
- wheel(s.dec);nile(sel.m);
- $("#cap").textContent=s.dec<0?"Jours épagomènes · hors des 36 décans":"Décan "+(s.dec+1)+" sur 36 · Lever de Sopdet (Sirius)";
- g.querySelectorAll(".c").forEach(function(x){x.onclick=function(){var q=x.dataset.k.split("-");sel={y:+q[0],m:+q[1],d:+q[2]};if(x.classList.contains("ot")){vy=sel.y;vm=sel.m}render()}});
+ $("#dt").innerHTML='<div class="d1">'+dd.toLocaleDateString("fr-FR",{weekday:"long",day:"numeric",month:"long",year:"numeric"})+'</div><div class="d2">'+(sday.c.m>12?sday.c.d+"ᵉ jour épagomène":sday.c.d+" "+e[0])+'</div><div class="d3">'+(sday.c.m>12?"Heriu Renpet":"Saison d’"+["Akhet","Peret","Shemou"][sday.seas]+" · Mois "+sday.c.m+" sur 12 · Décan "+(sday.dec+1)+" sur 36")+" · An copte "+sday.c.y+'</div><div class="row">'+moon(p,22)+"<span>"+PH[pi]+" · "+ill+" % illuminée</span></div>"+sop+'<div class="int"><small>Intention · '+e[1]+"</small><div>"+e[2]+"</div></div>";
+ for(i=0;i<3;i++){var season=$("#s"+i);if(season)season.className=season.className.replace(" on","")+(sday.seas==i?" on":"");}
+ $("#ep").className="pan epa"+(sday.c.m>12?" on":"");
+ wheel(sday.dec);nile(sel.m);
+ $("#cap").textContent=sday.dec<0?"Jours épagomènes · hors des 36 décans":"Décan "+(sday.dec+1)+" sur 36 · Lever de Sopdet (Sirius)";
 }
 function cell(y,m,d,ot){var dt=new Date(y,m,d),Y=dt.getFullYear(),M=dt.getMonth(),D=dt.getDate(),f=info(Y,M,D),t=new Date(),c="c"+(ot?" ot":"")+(Y==t.getFullYear()&&M==t.getMonth()&&D==t.getDate()?" td":"")+(Y==sel.y&&M==sel.m&&D==sel.d?" sl":"");
  return'<button class="'+c+'" data-k="'+Y+"-"+M+"-"+D+'" aria-label="'+D+" "+MN[M]+" "+Y+', jour égyptien '+(f.c.m>12?"épagomène "+f.c.d:f.c.d+" "+EM[f.mi][0])+'"><b>'+D+"</b>"+moon(lune(Y,M,D),11)+(M==6&&D==20?'<span class="st">★</span>':"")+"<em>"+f.c.d+"</em>"+(f.c.d==1?"<u>"+(f.c.m>12?"Épag.":EM[f.mi][0].slice(0,4))+"</u>":"")+"</button>"}
-$("#pv").onclick=function(){vm--;if(vm<0){vm=11;vy--}render()};
-$("#nx").onclick=function(){vm++;if(vm>11){vm=0;vy++}render()};
+$("#pv").onclick=function(){if(viewMode==="day"){var d=new Date(sel.y,sel.m,sel.d-1);sel={y:d.getFullYear(),m:d.getMonth(),d:d.getDate()};vy=sel.y;vm=sel.m}else if(viewMode==="year"){vy--}else{vm--;if(vm<0){vm=11;vy--}}render()};
+$("#nx").onclick=function(){if(viewMode==="day"){var d=new Date(sel.y,sel.m,sel.d+1);sel={y:d.getFullYear(),m:d.getMonth(),d:d.getDate()};vy=sel.y;vm=sel.m}else if(viewMode==="year"){vy++}else{vm++;if(vm>11){vm=0;vy++}}render()};
+document.querySelectorAll(".view-switch button").forEach(function(b){b.addEventListener("click",function(){viewMode=b.dataset.view;if(viewMode==="day"){vy=sel.y;vm=sel.m}render()})});
 $("#td").onclick=function(){var t=new Date();sel={y:t.getFullYear(),m:t.getMonth(),d:t.getDate()};vy=sel.y;vm=sel.m;render()};
 (function(){var f=$("#fx"),h="";for(var i=0;i<56;i++){var s=2+Math.random()*3;h+='<i class="'+(i%3?"":"g")+'" style="left:'+(Math.random()*100).toFixed(1)+"%;width:"+s+"px;height:"+s+"px;animation-duration:"+(10+Math.random()*14).toFixed(1)+"s;animation-delay:-"+(Math.random()*20).toFixed(1)+'s"></i>'}for(var j=0;j<24;j++){h+='<i class="st" style="left:'+(Math.random()*100).toFixed(1)+"%;font-size:"+(8+Math.random()*10).toFixed(0)+"px;animation-duration:"+(12+Math.random()*16).toFixed(1)+"s;animation-delay:-"+(Math.random()*26).toFixed(1)+'s"></i>'}f.innerHTML=h})();
 render();
