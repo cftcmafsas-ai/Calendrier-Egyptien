@@ -348,9 +348,6 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
 @media (prefers-reduced-motion:reduce){.page-turn{animation-duration:.01s}}
 #fx i.st{width:auto;height:auto;border-radius:0;background:none;box-shadow:none;font-style:normal;line-height:1;color:#fce8b2;text-shadow:0 0 8px #e0b873,0 0 16px rgba(224,184,115,.6)}
 #fx i.st::before{content:"✦"}
-.scarab{position:fixed;top:calc(env(safe-area-inset-top,0px) + 10px);left:12px;width:58px;height:58px;z-index:5;pointer-events:none;filter:drop-shadow(0 0 8px rgba(224,184,115,.85));animation:scarabGlow 4s ease-in-out infinite alternate}
-@keyframes scarabGlow{from{filter:drop-shadow(0 0 4px rgba(224,184,115,.6))}to{filter:drop-shadow(0 0 12px rgba(252,232,178,.95))}}
-@media(max-width:520px){.scarab{width:44px;height:44px;left:8px}}
 
 /* TRANSPARENCE TOTALE — le fond d’écran doit rester visible partout */
 :root { --glass-bg: transparent !important; }
@@ -387,7 +384,6 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
 </head>
 <body>
 <div class="win" aria-hidden="true"></div>
-<div class="scarab" aria-hidden="true"><svg viewBox="0 0 100 100" width="100%" height="100%"><defs><linearGradient id="scg" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fce8b2"/><stop offset=".5" stop-color="#e0b873"/><stop offset="1" stop-color="#8a6a2a"/></linearGradient></defs><g stroke="#8a6a2a" stroke-width="2.2" stroke-linecap="round" fill="none"><path d="M30 44 L10 36 M28 58 L7 60 M32 74 L14 90 M70 44 L90 36 M72 58 L93 60 M68 74 L86 90"/><path d="M42 14 L36 4 M58 14 L64 4"/></g><g fill="url(#scg)" stroke="#8a6a2a" stroke-width="2"><ellipse cx="50" cy="22" rx="15" ry="10"/><ellipse cx="50" cy="40" rx="20" ry="10"/><path d="M50 48 C22 50 20 84 50 96 C80 84 78 50 50 48 Z"/></g><path d="M50 48 L50 95 M50 60 C38 62 32 72 33 82 M50 60 C62 62 68 72 67 82" stroke="#8a6a2a" stroke-width="1.8" fill="none" stroke-linecap="round"/><circle cx="50" cy="22" r="2.4" fill="#4df0ff"/></svg></div>
 <div id="fx" aria-hidden="true"></div>
 <main>
 
