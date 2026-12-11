@@ -500,22 +500,22 @@ const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>
 let user=null,agendas=[],activeId='all',busy=false;
 async function requestParentSession(){
  if(window.parent===window)return null;
- let origin='';try{origin=new URL(document.referrer).origin}catch{return null}
- if(!OWNER_ORIGINS.includes(origin))return null;
  return await new Promise(resolve=>{
   const nonce=crypto.randomUUID();let done=false;
   const finish=v=>{if(done)return;done=true;clearTimeout(timer);removeEventListener('message',listener);resolve(v)};
-  const listener=e=>{if(e.source!==window.parent||e.origin!==origin)return;const d=e.data||{};if(d.nonce!==nonce||d.app!==APP)return;if(d.type==='MU_CENTRAL_APP_SESSION_RESPONSE'&&d.token_hash&&d.otp_type==='magiclink')finish(d.token_hash);else if(d.type==='MU_CENTRAL_APP_SESSION_ERROR')finish(null)};
-  addEventListener('message',listener);const timer=setTimeout(()=>finish(null),9000);
-  window.parent.postMessage({type:'MU_CENTRAL_APP_SESSION_REQUEST',nonce,app:APP},origin);
+  const listener=e=>{if(e.source!==window.parent||!OWNER_ORIGINS.includes(e.origin))return;const d=e.data||{};if(d.nonce!==nonce||d.app!==APP)return;if(d.type==='MU_CENTRAL_APP_SESSION_RESPONSE'&&d.token_hash&&d.otp_type==='magiclink')finish(d.token_hash);else if(d.type==='MU_CENTRAL_APP_SESSION_ERROR')finish(null)};
+  addEventListener('message',listener);const timer=setTimeout(()=>finish(null),12000);
+  OWNER_ORIGINS.forEach(origin=>window.parent.postMessage({type:'MU_CENTRAL_APP_SESSION_REQUEST',nonce,app:APP},origin));
  });
 }
 async function getUser(){
  let session=(await db.auth.getSession()).data.session;
  if(!session?.user&&window.parent!==window){const hash=await requestParentSession();if(hash){const v=await db.auth.verifyOtp({token_hash:hash,type:'magiclink'});if(v.error)throw v.error;session=v.data.session;}}
  if(!session?.user)return null;
- const access=await db.from('app_access').select('access_level,managed_apps!inner(slug)').eq('user_id',session.user.id).eq('managed_apps.slug',APP).maybeSingle();
- if(access.error)throw access.error;if(!access.data||!['admin','user','viewer'].includes(access.data.access_level))throw new Error('Mon Agenda ne fait pas partie des applications autorisées dans Mon Univers.');
+ const access=await db.from('app_access').select('access_level,managed_apps!inner(slug)').eq('user_id',session.user.id).eq('managed_apps.slug',APP).limit(1).maybeSingle();
+ if(access.error)throw access.error;
+ if(!access.data)throw new Error('Mon Agenda ne dispose pas encore de son autorisation dans Mon Univers.');
+ if(!['admin','user'].includes(access.data.access_level))throw new Error('Votre accès à Mon Agenda est en lecture seule. Demandez les droits de modification dans Mon Univers.');
  return session.user;
 }
 async function loadAgendas(){
