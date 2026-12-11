@@ -46,6 +46,19 @@ label{display:block;margin:14px 0 4px;font-size:13px;color:var(--gl)}
 .danger{margin-top:22px;color:var(--mut);font-size:13px;border-color:rgba(224,184,115,.3)}
 @media (max-width:760px){.book{grid-template-columns:1fr}.rings{height:32px;margin:8px 0;background:radial-gradient(ellipse 10px 21px at 50% 50%,transparent 52%,#fce8b2 58%,#8a6a2a 78%,transparent 82%) 0 0/58px 100% repeat-x}.pg{min-height:0}.row{grid-template-columns:1fr 1fr}.row input:last-child{grid-column:1/-1}}
 @media (prefers-reduced-motion:reduce){.right.turn,.page-turn{animation-duration:.01s}}
+
+/* TRANSPARENCE TOTALE — le fond d’écran doit rester visible partout */
+.book, .pg, .right, .ag, .ag:hover, .ag.act, .ev, .row,
+input, textarea, select, button, .btn, .primary, .back, .danger,
+.page-turn {
+  background: transparent !important;
+  background-color: transparent !important;
+  background-image: none !important;
+  -webkit-backdrop-filter: none !important;
+  backdrop-filter: none !important;
+}
+.pg { box-shadow: none !important; }
+
 </style>
 </head>
 <body>
