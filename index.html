@@ -77,8 +77,8 @@ main { position: relative; z-index: 1; max-width: 1120px; margin: 0 auto; paddin
   background: radial-gradient(circle at 35% 35%, #fff, #bcd2ee 60%, #6f86a8);
   box-shadow: 0 0 30px rgba(200, 225, 255, 0.9);
 }
-.wheel { position: relative; width: min(86vw, 460px); transform: scale(.78); transform-origin: top center; filter: drop-shadow(0 0 16px rgba(224, 184, 115, 0.55)) drop-shadow(0 0 30px rgba(224, 184, 115, 0.3)); }
-.wheel > circle:first-of-type { fill: rgba(224, 184, 115, 0.035); stroke: rgba(224, 184, 115, 0.95); }
+.wheel { position: relative; width: min(86vw, 460px); transform: scale(.78); transform-origin: top center; filter: drop-shadow(0 0 16px rgba(35, 205, 255, 0.75)) drop-shadow(0 0 30px rgba(35, 205, 255, 0.48)); }
+.wheel > circle:first-of-type { fill: rgba(35, 205, 255, 0.045); stroke: rgba(53, 220, 255, 1); }
 .spin { transform-origin: 0 0; animation: sp 90s linear infinite; }
 .spin2 { transform-origin: 0 0; animation: sp 60s linear infinite reverse; }
 @keyframes sp { to { transform: rotate(360deg); } }
@@ -398,11 +398,11 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
 <svg class="wheel" viewBox="-110 -110 220 220" role="img" aria-label="Roue des 36 décans autour de l’œil d’Horus">
 <defs><filter id="gl"><feGaussianBlur stdDeviation="2.5" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs>
 <circle r="106" stroke-width="1"/>
-<g id="seg" stroke="#e0b873" stroke-width=".8"></g>
-<circle r="78" fill="none" stroke="#e0b873" stroke-width="1"/>
-<g class="spin" id="zod" fill="#e0b873" font-size="12" text-anchor="middle"></g>
-<g class="spin2" fill="none" stroke="#e0b873" stroke-width=".9" opacity=".9"><circle r="54" stroke-dasharray="2 5"/><path d="M0 -46L40 23H-40Z"/><path d="M0 46L40 -23H-40Z" stroke="#e0b873"/></g>
-<g filter="url(#gl)" fill="none" stroke="#fce8b2" stroke-width="2"><path d="M-22 0Q0 -17 22 0Q0 17 -22 0Z"/><path d="M-26 -10Q0 -26 26 -10" stroke-width="1.4"/><path d="M-5 12Q-6 24 -16 27M5 12Q10 22 20 22" stroke-width="1.4"/><circle r="6.5" fill="#e0b873" stroke="none"/></g>
+<g id="seg" stroke="#35d7ff" stroke-width=".8"></g>
+<circle r="78" fill="none" stroke="#35d7ff" stroke-width="1"/>
+<g class="spin" id="zod" fill="#35d7ff" font-size="12" text-anchor="middle"></g>
+<g class="spin2" fill="none" stroke="#35d7ff" stroke-width=".9" opacity=".9"><circle r="54" stroke-dasharray="2 5"/><path d="M0 -46L40 23H-40Z"/><path d="M0 46L40 -23H-40Z" stroke="#35d7ff"/></g>
+<g filter="url(#gl)" fill="none" stroke="#8af0ff" stroke-width="2"><path d="M-22 0Q0 -17 22 0Q0 17 -22 0Z"/><path d="M-26 -10Q0 -26 26 -10" stroke-width="1.4"/><path d="M-5 12Q-6 24 -16 27M5 12Q10 22 20 22" stroke-width="1.4"/><circle r="6.5" fill="#35d7ff" stroke="none"/></g>
 </svg>
 <p class="cap" id="cap">36 décans · Lever de Sopdet (Sirius)</p>
 </div>
@@ -454,7 +454,7 @@ function info(y,m,d){var c=cop(rd(y,m,d)),mi=c.m-1,doy=(c.m-1)*30+c.d;return{c:c
 var now=new Date(),sel={y:now.getFullYear(),m:now.getMonth(),d:now.getDate()},vy=sel.y,vm=sel.m;
 // roue
 (function(){var z="";"♈♉♊♋♌♍♎♏♐♑♒♓".split("").forEach(function(g,i){var a=(i*30+15-90)*Math.PI/180;z+='<text x="'+(66*Math.cos(a)).toFixed(1)+'" y="'+(66*Math.sin(a)+4).toFixed(1)+'" transform="rotate('+(i*30+15)+' '+(66*Math.cos(a)).toFixed(1)+' '+(66*Math.sin(a)).toFixed(1)+')">'+g+"\uFE0E</text>"});$("#zod").innerHTML=z})();
-function wheel(act){var h="",r1=84,r2=100;for(var i=0;i<36;i++){var a0=(-90+i*10)*Math.PI/180+.012,a1=(-90+i*10+10)*Math.PI/180-.012,P=function(r,a){return(r*Math.cos(a)).toFixed(1)+" "+(r*Math.sin(a)).toFixed(1)};h+='<path d="M'+P(r1,a0)+"A"+r1+" "+r1+" 0 0 1 "+P(r1,a1)+"L"+P(r2,a1)+"A"+r2+" "+r2+" 0 0 0 "+P(r2,a0)+'Z" fill="'+(i==act?"#e0b873":"rgba(224,184,115,.07)")+'"'+(i==act?' filter="url(#gl)"':"")+"/>"}$("#seg").innerHTML=h}
+function wheel(act){var h="",r1=84,r2=100;for(var i=0;i<36;i++){var a0=(-90+i*10)*Math.PI/180+.012,a1=(-90+i*10+10)*Math.PI/180-.012,P=function(r,a){return(r*Math.cos(a)).toFixed(1)+" "+(r*Math.sin(a)).toFixed(1)};h+='<path d="M'+P(r1,a0)+"A"+r1+" "+r1+" 0 0 1 "+P(r1,a1)+"L"+P(r2,a1)+"A"+r2+" "+r2+" 0 0 0 "+P(r2,a0)+'Z" fill="'+(i==act?"#35d7ff":"rgba(53,215,255,.09)")+'"'+(i==act?' filter="url(#gl)"':"")+"/>"}$("#seg").innerHTML=h}
 function nile(mo){var p=[],i;for(i=0;i<12;i++)p.push([22+i*24.5,92-NL[i]*.72]);var d="M"+p.map(function(q){return q[0]+" "+q[1]}).join("L");var s='<defs><linearGradient id="ng" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4df0ff" stop-opacity=".45"/><stop offset="1" stop-color="#4df0ff" stop-opacity="0"/></linearGradient></defs><path d="'+d+'L'+p[11][0]+' 92L22 92Z" fill="url(#ng)"/><path d="'+d+'" fill="none" stroke="#e0b873" stroke-width="2" stroke-linejoin="round"/><path d="M14 92H290" stroke="#8fa6c4" opacity=".4"/>';for(i=0;i<12;i++)s+='<text x="'+p[i][0]+'" y="104">'+ML[i]+"</text>";s+='<circle cx="'+p[mo][0]+'" cy="'+p[mo][1]+'" r="5" fill="#4df0ff"><animate attributeName="r" values="4;7;4" dur="2s" repeatCount="indefinite"/></circle><text x="14" y="16" style="text-anchor:start">Crue</text><text x="290" y="88" style="text-anchor:end">Étiage</text>';$("#nl").innerHTML=s}
 function render(){
  var g=$("#gd"),h="",i,first=(new Date(vy,vm,1).getDay()+6)%7,n=new Date(vy,vm+1,0).getDate(),tn=new Date();
