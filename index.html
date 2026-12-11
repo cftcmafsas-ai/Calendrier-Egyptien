@@ -587,11 +587,13 @@ form.onsubmit=async e=>{
   if(!a)throw new Error('Choisis ou crée d’abord un agenda.');
   if(mode==='edit-agenda'){a.name=form.elements.agendaName.value.trim();a.color=form.elements.agendaColor.value;await persistAgenda(a);}
   else if(mode==='new'||mode==='event'||mode==='edit-event'){
-   if(!title)throw new Error('Indique le titre du rendez-vous.');
-   let ev=mode==='edit-event'?a.events.find(x=>x.id===form.dataset.eventId):null;
-   if(!ev){ev={id:'ev-'+crypto.randomUUID(),attachments:[]};a.events.push(ev);}
-   Object.assign(ev,{title,date,time:form.elements.eventTime.value,location:form.elements.eventLocation.value.trim(),repeat:form.elements.eventRepeat.value,reminder:form.elements.eventReminder.value,description:form.elements.eventDesc.value.trim()});
-   const added=await uploadAttachments(form.elements.eventFiles.files,a.id,ev.id);ev.attachments=[...(ev.attachments||[]),...added];
+   if(mode!=='new'&&!title)throw new Error('Indique le titre du rendez-vous.');
+   if(title){
+    let ev=mode==='edit-event'?a.events.find(x=>x.id===form.dataset.eventId):null;
+    if(!ev){ev={id:'ev-'+crypto.randomUUID(),attachments:[]};a.events.push(ev);}
+    Object.assign(ev,{title,date,time:form.elements.eventTime.value,location:form.elements.eventLocation.value.trim(),repeat:form.elements.eventRepeat.value,reminder:form.elements.eventReminder.value,description:form.elements.eventDesc.value.trim()});
+    const added=await uploadAttachments(form.elements.eventFiles.files,a.id,ev.id);ev.attachments=[...(ev.attachments||[]),...added];
+   }
    await persistAgenda(a);
    if(mode==='new'){agendas.push(a);activeId=a.id;}
   }
