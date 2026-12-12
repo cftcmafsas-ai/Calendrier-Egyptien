@@ -117,12 +117,13 @@ async function loadAgendas(){
  agendas=(result.data||[]).map(function(row){return Object.assign({},row.payload||{},{id:row.record_key,_recordId:row.id})});
 }
 async function save(a){
- if(blocked||!user||!a)return false;
+ if(!user||!a||!a.id)return false;
+ blocked=false;
  var payload={id:a.id,name:a.name,color:a.color,notes:a.notes||"",events:Array.isArray(a.events)?a.events:[]};
- var result;
- if(a._recordId)result=await supabase.from("app_records").update({payload:payload,updated_at:new Date().toISOString()}).eq("owner_id",user.id).eq("app_slug",APP).eq("module_key","agendas").eq("record_key",a.id).select("id").single();
- else result=await supabase.from("app_records").insert({owner_id:user.id,app_slug:APP,module_key:"agendas",record_key:a.id,payload:payload}).select("id").single();
- if(result.error){console.error(result.error);blocked=true;return false}
+ var result=await supabase.from("app_records").upsert({
+  owner_id:user.id,app_slug:APP,module_key:"agendas",record_key:a.id,payload:payload,updated_at:new Date().toISOString()
+ },{onConflict:"owner_id,app_slug,module_key,record_key"}).select("id").single();
+ if(result.error||!result.data?.id){console.error("Échec d’enregistrement Mon Univers :",result.error);blocked=true;renderLeft();return false}
  a._recordId=result.data.id;return true;
 }
 async function removeAgenda(a){
