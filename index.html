@@ -742,7 +742,40 @@ function openPage(mode,eventId){
  clearTimeout(autoSaveTimer);autoSaveDirty=false;autoSaveRevision++;autoSaveLastError='';form.dataset.mode=mode;form.dataset.eventId=eventId||'';form.dataset.autosaveAgendaId='';form.dataset.autosaveEventId='';form.dataset.autosaved='0';const autoStatus=form.querySelector('.autosave-status');if(autoStatus)autoStatus.textContent='Les modifications seront enregistrées automatiquement dans Mon Univers.';showAttachments(ev||{attachments:[]});renderDayPage();agendaSpread.classList.add('open');bookPages.classList.add('agenda-spread-open');agendaSpread.style.display='grid';agendaSpread.style.minHeight='620px';requestAnimationFrame(()=>{const spreadHeight=Math.max(620,agendaPage.scrollHeight,dayPage.scrollHeight);agendaSpread.style.minHeight=spreadHeight+'px';});agendaPage.scrollTop=0;setTimeout(()=>form.elements[isNew||isAgendaEdit?'agendaName':'eventTitle'].focus(),350);
 }
 async function closePage(){clearTimeout(autoSaveTimer);if(user&&form.dataset.mode&&autoSaveDirty){await autoSaveNow();if(autoSaveLastError||autoSaveDirty){alert('Les modifications ne sont pas encore enregistrées dans Mon Univers : '+(autoSaveLastError||'sauvegarde en attente'));return;}}agendaSpread.classList.remove('open');agendaSpread.style.display='none';bookPages.classList.remove('agenda-spread-open');calendarPage.classList.remove('agenda-open')}
-agendaPage.querySelector('.agenda-close').onclick=closePage;agendaPage.querySelector('[data-cancel]').onclick=closePage;agendaPage.querySelector('[data-new-agenda]').onclick=async()=>{if(form.dataset.mode==='new'&&form.elements.agendaName.value.trim()&&!form.dataset.autosaveAgendaId){autoSaveDirty=true;autoSaveRevision++;}const ok=await autoSaveNow();if(!ok||autoSaveDirty){const status=form.querySelector('.autosave-status');if(status)status.textContent='L’agenda actuel n’est pas encore enregistré. Il reste ouvert : aucune donnée ne sera effacée.';return;}if(form.dataset.mode==='new'&&!form.dataset.autosaveAgendaId){const status=form.querySelector('.autosave-status');if(status)status.textContent='Saisis un nom pour enregistrer cet agenda avant d’en ouvrir un autre.';form.elements.agendaName.focus();return;}openPage('new');};document.addEventListener('keydown',e=>{if(e.key==='Escape')closePage()});
+agendaPage.querySelector('.agenda-close').onclick=closePage;agendaPage.querySelector('[data-cancel]').onclick=closePage;
+agendaPage.querySelector('[data-new-agenda]').onclick=async()=>{
+ const status=form.querySelector('.autosave-status');
+ try{
+  if(form.dataset.mode==='new'){
+   const name=form.elements.agendaName.value.trim();
+   if(!name){if(status)status.textContent='Donne un nom à cet agenda avant d’en créer un autre.';form.elements.agendaName.focus();return;}
+   let a=agendas.find(x=>x.id===form.dataset.autosaveAgendaId);
+   if(!a)a={id:'ag-'+crypto.randomUUID(),name,color:form.elements.agendaColor.value,events:[]};
+   a.name=name;a.color=form.elements.agendaColor.value;
+   const title=form.elements.eventTitle.value.trim();
+   let ev=null;
+   if(title){
+    ev=a.events.find(x=>x.id===form.dataset.autosaveEventId);
+    if(!ev){ev={id:'ev-'+crypto.randomUUID(),attachments:[]};a.events.push(ev);}
+    Object.assign(ev,{title,date:form.elements.eventDate.value||selectedISO(),time:form.elements.eventTime.value,kind:form.elements.eventKind.value,priority:form.elements.eventPriority.value,duration:Math.max(15,Math.min(480,Number(form.elements.eventDuration.value)||60)),location:form.elements.eventLocation.value.trim(),repeat:form.elements.eventRepeat.value,reminder:form.elements.eventReminder.value,description:form.elements.eventDesc.value.trim()});
+   }
+   await persistAgenda(a);
+   if(!agendas.some(x=>x.id===a.id))agendas.push(a);
+   activeId=a.id;form.dataset.autosaveAgendaId=a.id;
+   if(ev&&form.elements.eventFiles.files.length){const added=await uploadAttachments(form.elements.eventFiles.files,a.id,ev.id);ev.attachments=[...(ev.attachments||[]),...added];await persistAgenda(a);form.elements.eventFiles.value='';}
+   refreshTools();autoSaveDirty=false;autoSaveLastError='';
+   if(status)status.textContent='Agenda enregistré dans Mon Univers.';
+  }else{
+   const ok=await autoSaveNow();
+   if(!ok||autoSaveDirty)throw new Error(autoSaveLastError||'Enregistrement toujours en attente.');
+  }
+  openPage('new');
+ }catch(err){
+  autoSaveDirty=true;autoSaveLastError=err.message||String(err);
+  if(status)status.textContent='Enregistrement impossible : '+autoSaveLastError+'. Cet agenda reste ouvert et n’a pas été effacé.';
+ }
+};
+document.addEventListener('keydown',e=>{if(e.key==='Escape')closePage()});
 // Aucun bouton d’enregistrement : chaque modification est sauvegardée automatiquement.
 
 async function autoSaveNow(){
@@ -754,7 +787,7 @@ async function autoSaveNow(){
   while(autoSaveDirty){
    const revision=autoSaveRevision,mode=form.dataset.mode,title=form.elements.eventTitle.value.trim();
    autoSaveDirty=false;
-   if((mode==='new'||mode==='edit-agenda')&&!form.elements.agendaName.value.trim())return;
+   if((mode==='new'||mode==='edit-agenda')&&!form.elements.agendaName.value.trim())throw new Error('Le nom de l’agenda est obligatoire.');
    if((mode==='event'||mode==='edit-event')&&!title)return;
    let a;
    if(mode==='new'){a=agendas.find(x=>x.id===form.dataset.autosaveAgendaId);if(!a)a={id:'ag-'+crypto.randomUUID(),name:form.elements.agendaName.value.trim(),color:form.elements.agendaColor.value,events:[]};}
