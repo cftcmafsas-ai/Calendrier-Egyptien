@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="agenda-workflow-build" content="2026-12-12-v4">
+<meta name="agenda-workflow-build" content="2026-12-12-v5">
 <meta charset="utf-8">
 <title>Calendrier égyptien et grégorien</title>
 <meta name="claude:search" content="Agenda en forme de livre ouvert à reliure à anneaux dorés, posé sur une table sombre. Pages holographiques bleu nuit à bordures dorées : calendrier grégorien et égyptien, trois saisons sacrées, crue du Nil, phases de la lune, intentions spirituelles. Une roue des 36 décans lumineuse flotte au-dessus du livre, avec un ankh doré.">
@@ -800,7 +800,7 @@ async function autoSaveNow(){
     if(title){
      ev=mode==='edit-event'?a.events.find(x=>x.id===form.dataset.eventId):a.events.find(x=>x.id===form.dataset.autosaveEventId);
      if(!ev){ev={id:'ev-'+crypto.randomUUID(),attachments:[]};a.events.push(ev);}
-     Object.assign(ev,{title,date:form.elements.eventDate.value||selectedISO(),time:form.elements.eventTime.value,kind:form.elements.eventKind.value,priority:form.elements.eventPriority.value,duration:Math.max(15,Math.min(480,Number(form.elements.eventDuration.value)||60)),location:form.elements.eventLocation.value.trim(),repeat:form.elements.eventRepeat.value,reminder:form.elements.eventReminder.value,description:form.elements.eventDesc.value.trim()});
+     Object.assign(ev,{title,date:form.elements.eventDate.value||selectedISO(),time:form.elements.eventTime.value,kind:form.elements.eventKind.value,priority:form.elements.eventPriority.value,duration:Math.max(15,Math.min(480,Number(form.elements.eventDuration.value)||60)),location:form.elements.eventLocation.value.trim(),repeat:form.elements.eventKind.value==='birthday'?'yearly':form.elements.eventRepeat.value,reminder:form.elements.eventReminder.value,description:form.elements.eventDesc.value.trim()});
      if(mode!=='edit-event')form.dataset.autosaveEventId=ev.id;
     }
    }
