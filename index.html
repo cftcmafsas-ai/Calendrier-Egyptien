@@ -664,7 +664,13 @@ async function getUser(){
    session=verified.data.session;
   }
  }
- if(!session?.user)throw new Error('Ouvre Mon Agenda depuis Mon Univers pour transmettre la session centrale.');
+ if(!session?.user){
+  if(window.parent===window){
+   location.replace('https://mon-univers.rodolphetorrestirado.com/agenda-sso.html');
+   return null;
+  }
+  throw new Error('Connexion centrale indisponible.');
+ }
  const access=await db.from('app_access').select('access_level,managed_apps!inner(slug)').eq('user_id',session.user.id).eq('managed_apps.slug',APP).limit(1).maybeSingle();
  if(access.error)throw access.error;
  if(!access.data)throw new Error('Mon Agenda ne dispose pas encore de son autorisation dans Mon Univers.');
