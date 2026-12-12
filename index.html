@@ -467,8 +467,8 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
 .agenda-spread .agenda-day-page .empty-day{background:transparent!important}
 
 
-/* L'enregistrement est entièrement automatique : aucun bouton manuel. */
-.agenda-tools{display:none!important}
+/* Les commandes d'agenda restent visibles sur la page du calendrier. */
+.agenda-tools{display:flex!important;visibility:visible!important;opacity:1!important;position:relative!important;z-index:40!important}
 .agenda-form .autosave-status{display:block!important}
 /* Le cahier adopte la hauteur de la page la plus longue : une seule double page. */
 .pages.agenda-spread-open>.info,.pages.agenda-spread-open>.rings,.pages.agenda-spread-open>.cal{display:none!important}
@@ -631,7 +631,7 @@ import {createClient} from 'https://esm.sh/@supabase/supabase-js@2';
 const db=createClient('https://lsvfgknxxbhpsgptfxwt.supabase.co','sb_publishable_EOu9Iteyr3zDCkWOMGzSUA_-6SM04ZM',{auth:{storage:sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 const APP='mon-univers-agenda',OWNER_ORIGINS=['https://mon-univers.rodolphetorrestirado.com','https://www.mon-univers.rodolphetorrestirado.com'];
 const $=s=>document.querySelector(s),esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-let user=null,agendas=[],activeId='all',busy=false,autoSaveTimer=null,autoSavePromise=null,autoSaveDirty=false,autoSaveRevision=0,autoSaveLastError='';
+let user=null,agendas=[],centralBirthdays=[],activeId='all',busy=false,autoSaveTimer=null,autoSavePromise=null,autoSaveDirty=false,autoSaveRevision=0,autoSaveLastError='';
 async function requestParentSession(){
  if(window.parent===window)return null;
  return await new Promise(resolve=>{
@@ -698,6 +698,8 @@ async function deleteAgenda(a){
 const iso=(y,m,d)=>[y,String(m+1).padStart(2,'0'),String(d).padStart(2,'0')].join('-');
 const selectedISO=()=>iso(sel.y,sel.m,sel.d);
 const activeAgenda=()=>agendas.find(a=>a.id===activeId);
+async function loadCentralBirthdays(){const r=await db.from('central_contacts').select('id,display_name,custom_fields').eq('owner_id',user.id).is('archived_at',null).limit(3000);if(r.error)throw r.error;centralBirthdays=(r.data||[]).filter(c=>/^\\d{4}-\\d{2}-\\d{2}$/.test(String(c.custom_fields?.birth_date||''))).map(c=>({id:'birthday:'+c.id,contactId:c.id,title:'Anniversaire · '+c.display_name,date:c.custom_fields.birth_date,repeat:'yearly',kind:'birthday',priority:'normal',time:'',agenda:'Contacts intelligents',agendaId:'contacts',color:'#e0b873'}));}
+async function updateCentralBirthday(contactId,date){const c=await db.from('central_contacts').select('custom_fields').eq('owner_id',user.id).eq('id',contactId).maybeSingle();if(c.error)throw c.error;if(!c.data)throw new Error('Contact introuvable.');const custom={...(c.data.custom_fields||{}),birth_date:date||null};const u=await db.from('central_contacts').update({custom_fields:custom}).eq('owner_id',user.id).eq('id',contactId);if(u.error)throw u.error;await loadCentralBirthdays();renderDayPage();render();}
 const calendarPage=$('.cal');
 const bookPages=document.querySelector('.pages');
 const agendaSpread=document.createElement('div');agendaSpread.className='agenda-spread';agendaSpread.setAttribute('aria-label','Double page de gestion des agendas');
@@ -719,12 +721,12 @@ async function showAttachments(event){
  box.querySelectorAll('[data-remove-attachment]').forEach(b=>b.onclick=async()=>{const i=+b.dataset.removeAttachment,f=items[i];if(!confirm('Retirer la pièce jointe « '+f.name+' » ?'))return;try{await removeAttachments([f]);items.splice(i,1);const a=activeAgenda(),ev=a?.events?.find(x=>x.id===form.dataset.eventId);if(ev){ev.attachments=items;await persistAgenda(a);}await showAttachments(ev||{attachments:items});}catch(err){alert('Retrait impossible : '+err.message);}});
 }
 function eventOccursOnDate(ev,dateStr){const base=String(ev.date||'').split('-').map(Number),target=String(dateStr||'').split('-').map(Number);if(base.length!==3||target.length!==3||!base[0]||!target[0])return false;const a=new Date(base[0],base[1]-1,base[2]),b=new Date(target[0],target[1]-1,target[2]);const diff=Math.round((b-a)/86400000);if(diff<0)return false;switch(ev.repeat){case'daily':return true;case'weekly':return diff%7===0;case'monthly':return a.getDate()===b.getDate();case'yearly':return a.getMonth()===b.getMonth()&&a.getDate()===b.getDate();default:return diff===0}}
-function eventsForDate(dateStr){return agendas.filter(a=>activeId==='all'||a.id===activeId).flatMap(a=>(a.events||[]).filter(e=>eventOccursOnDate(e,dateStr)).map(e=>({...e,agenda:a.name,agendaId:a.id,color:a.color,occurrenceDate:dateStr})));}
+function eventsForDate(dateStr){const own=agendas.filter(a=>activeId==='all'||a.id===activeId).flatMap(a=>(a.events||[]).filter(e=>eventOccursOnDate(e,dateStr)).map(e=>({...e,agenda:a.name,agendaId:a.id,color:a.color,occurrenceDate:dateStr})));return [...own,...centralBirthdays.filter(e=>eventOccursOnDate(e,dateStr)).map(e=>({...e,occurrenceDate:dateStr}))];}
 function todaysEvents(){return eventsForDate(selectedISO());}
 function renderDayPage(){
  const d=new Date(sel.y,sel.m,sel.d),eg=egyptFromGregorian(sel.y,sel.m,sel.d);dayPage.querySelector('.day-date').textContent=d.toLocaleDateString(navigator.language||'fr-FR',{weekday:'long',day:'numeric',month:'long',year:'numeric'})+' · '+EGYPT_MONTHS[eg.month]+' '+eg.day+' · année repère '+eg.year;
  const list=dayPage.querySelector('.day-agenda-list');const items=eventsForDate(selectedISO());
- list.innerHTML=items.length?items.map(e=>'<article class="event-item" style="--event-color:'+esc(e.color)+'"><div><b>'+esc(e.title)+'</b><small>'+((e.kind==='task')?'Tâche':'Rendez-vous')+' · Priorité '+({urgent:'urgente',high:'haute',low:'basse',normal:'normale'}[e.priority||'normal'])+' · '+esc(e.agenda)+(e.time?' · '+esc(e.time):'')+(e.location?' · '+esc(e.location):'')+'</small>'+(e.description?'<div>'+esc(e.description)+'</div>':'')+'</div><div class="event-actions"><button type="button" data-spread-edit="'+esc(e.id)+'" data-agenda-id="'+esc(e.agendaId)+'">Modifier</button><button type="button" data-spread-delete="'+esc(e.id)+'" data-agenda-id="'+esc(e.agendaId)+'">Supprimer</button></div></article>').join(''):'<div class="empty-day">Aucun rendez-vous ni tâche pour cette journée.<br>Vous pouvez en ajouter sur la page de droite.</div>';
+ list.innerHTML=items.length?items.map(e=>'<article class="event-item" style="--event-color:'+esc(e.color)+'"><div><b>'+esc(e.title)+'</b><small>'+(e.kind==='birthday'?'Anniversaire · synchronisé avec Contacts intelligents':((e.kind==='task')?'Tâche':'Rendez-vous')+' · Priorité '+({urgent:'urgente',high:'haute',low:'basse',normal:'normale'}[e.priority||'normal'])+' · '+esc(e.agenda))+(e.time?' · '+esc(e.time):'')+(e.location?' · '+esc(e.location):'')+'</small>'+(e.description?'<div>'+esc(e.description)+'</div>':'')+'</div><div class="event-actions">'+(e.kind==='birthday'?'<button type="button" data-edit-birthday="'+esc(e.contactId)+'">Modifier la date</button>':'<button type="button" data-spread-edit="'+esc(e.id)+'" data-agenda-id="'+esc(e.agendaId)+'">Modifier</button><button type="button" data-spread-delete="'+esc(e.id)+'" data-agenda-id="'+esc(e.agendaId)+'">Supprimer</button>')+'</div></article>').join(''):'<div class="empty-day">Aucun rendez-vous ni tâche pour cette journée.<br>Vous pouvez en ajouter sur la page de droite.</div>';
 }
 function openPage(mode,eventId){
  let a=activeAgenda();if((mode==='event'||mode==='edit-event')&&activeId==='all'&&agendas.length){activeId=agendas[0].id;a=activeAgenda();refreshTools();}
@@ -847,21 +849,22 @@ async function checkAgendaReminders(){
 setInterval(checkAgendaReminders,30000);
 
 const baseRender=render;render=function(){
- baseRender();document.querySelectorAll('.c').forEach(cell=>{const k=cell.dataset.k,bits=k.split('-'),date=iso(+bits[0],+bits[1],+bits[2]);if(agendas.some(a=>(activeId==='all'||a.id===activeId)&&(a.events||[]).some(e=>eventOccursOnDate(e,date)))){const dot=document.createElement('i');dot.className='event-dot';cell.appendChild(dot);}});
+ baseRender();document.querySelectorAll('.c').forEach(cell=>{const k=cell.dataset.k,bits=k.split('-'),date=iso(+bits[0],+bits[1],+bits[2]);if(agendas.some(a=>(activeId==='all'||a.id===activeId)&&(a.events||[]).some(e=>eventOccursOnDate(e,date)))||centralBirthdays.some(e=>eventOccursOnDate(e,date))){const dot=document.createElement('i');dot.className='event-dot';cell.appendChild(dot);}});
  const ev=todaysEvents(),area=$('#dt');let block='<div class="event-list"><h3>Mes rendez-vous et tâches</h3>';
  if(!ev.length)block+='<p style="color:var(--mut);font-size:12px">Aucun événement inscrit pour cette date.</p>';
- ev.forEach(e=>{block+='<div class="event-item" style="--event-color:'+esc(e.color)+'"><div><b>'+esc(e.title)+'</b><small>'+((e.kind==='task')?'Tâche':'Rendez-vous')+' · Priorité '+({urgent:'urgente',high:'haute',low:'basse',normal:'normale'}[e.priority||'normal'])+' · '+esc(e.agenda)+(e.time?' · '+esc(e.time):'')+(e.location?' · '+esc(e.location):'')+'</small>'+(e.description?'<div style="font-size:12px;margin-top:4px">'+esc(e.description)+'</div>':'')+(e.attachments?.length?'<small>📎 '+e.attachments.length+' pièce(s) jointe(s)</small>':'')+'</div><div class="event-actions"><button type="button" data-edit-event="'+esc(e.id)+'" data-agenda-id="'+esc(e.agendaId)+'">Modifier</button><button type="button" data-delete-event="'+esc(e.id)+'" data-agenda-id="'+esc(e.agendaId)+'">Supprimer</button></div></div>';});
+ ev.forEach(e=>{block+='<div class="event-item" style="--event-color:'+esc(e.color)+'"><div><b>'+esc(e.title)+'</b><small>'+(e.kind==='birthday'?'Anniversaire · Contacts intelligents':((e.kind==='task')?'Tâche':'Rendez-vous')+' · Priorité '+({urgent:'urgente',high:'haute',low:'basse',normal:'normale'}[e.priority||'normal'])+' · '+esc(e.agenda))+(e.time?' · '+esc(e.time):'')+(e.location?' · '+esc(e.location):'')+'</small>'+(e.description?'<div style="font-size:12px;margin-top:4px">'+esc(e.description)+'</div>':'')+(e.attachments?.length?'<small>📎 '+e.attachments.length+' pièce(s) jointe(s)</small>':'')+'</div><div class="event-actions">'+(e.kind==='birthday'?'<button type="button" data-edit-birthday="'+esc(e.contactId)+'">Modifier la date</button>':'<button type="button" data-edit-event="'+esc(e.id)+'" data-agenda-id="'+esc(e.agendaId)+'">Modifier</button><button type="button" data-delete-event="'+esc(e.id)+'" data-agenda-id="'+esc(e.agendaId)+'">Supprimer</button>')+'</div></div>';});
  area.insertAdjacentHTML('beforeend',block+'</div>');
 };
 document.addEventListener('click',e=>{const cell=e.target.closest('#gd .c[data-k]');const focus=e.target.closest('#gd .day-focus');if(!cell&&!focus)return;e.preventDefault();e.stopPropagation();if(cell){const q=cell.dataset.k.split('-');sel={y:+q[0],m:+q[1],d:+q[2]};}vy=sel.y;vm=sel.m;render();renderDayPage();openPage(agendas.length?'event':'new');},true);
 dayPage.addEventListener('click',async e=>{const edit=e.target.closest('[data-spread-edit]');if(edit){activeId=edit.dataset.agendaId;refreshTools();openPage('edit-event',edit.dataset.spreadEdit);return;}const del=e.target.closest('[data-spread-delete]');if(!del)return;const a=agendas.find(x=>x.id===del.dataset.agendaId),ev=a?.events?.find(x=>x.id===del.dataset.spreadDelete);if(!a||!ev||!confirm('Supprimer ce rendez-vous et ses pièces jointes ?'))return;try{await removeAttachments(ev.attachments||[]);a.events=a.events.filter(x=>x.id!==ev.id);await persistAgenda(a);renderDayPage();render();}catch(err){alert('Suppression non enregistrée : '+err.message);}});
 $('#dt').addEventListener('click',async e=>{
+ const birthday=e.target.closest('[data-edit-birthday]');if(birthday){const item=centralBirthdays.find(x=>x.contactId===birthday.dataset.editBirthday);const value=prompt('Nouvelle date de naissance (AAAA-MM-JJ) :',item?.date||'');if(value===null)return;if(!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)){alert('Date invalide. Utilise le format AAAA-MM-JJ.');return;}try{await updateCentralBirthday(birthday.dataset.editBirthday,value);}catch(err){alert('Mise à jour impossible : '+err.message);}return;}
  const edit=e.target.closest('[data-edit-event]');if(edit){activeId=edit.dataset.agendaId;refreshTools();openPage('edit-event',edit.dataset.editEvent);return;}
  const b=e.target.closest('[data-delete-event]');if(!b)return;const a=agendas.find(x=>x.id===b.dataset.agendaId),ev=a?.events?.find(x=>x.id===b.dataset.deleteEvent);if(!a||!ev)return;
  if(!confirm('Supprimer ce rendez-vous et ses pièces jointes ?'))return;
  try{await removeAttachments(ev.attachments||[]);a.events=a.events.filter(x=>x.id!==ev.id);await persistAgenda(a);render();}catch(err){alert('Suppression non enregistrée : '+err.message);}
 });
-async function start(){try{user=await getUser();if(!user){refreshTools();render();return;}await loadAgendas();const params=new URLSearchParams(location.search);const requested=params.get('id');if(requested&&agendas.some(a=>a.id===requested))activeId=requested;refreshTools();render();}catch(err){refreshTools();render();alert('Connexion ou chargement de Mon Univers impossible : '+err.message);}}
+async function start(){try{user=await getUser();if(!user){refreshTools();render();return;}await loadAgendas();await loadCentralBirthdays();const params=new URLSearchParams(location.search);const requested=params.get('id');if(requested&&agendas.some(a=>a.id===requested))activeId=requested;refreshTools();render();}catch(err){refreshTools();render();alert('Connexion ou chargement de Mon Univers impossible : '+err.message);}}
 start();
 </script>
 
