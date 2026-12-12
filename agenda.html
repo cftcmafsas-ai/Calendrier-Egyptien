@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="fr">
 <head>
-<meta name="agenda-workflow-build" content="2026-12-12-v2">
+<meta name="agenda-workflow-build" content="2026-12-12-v3">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <title>Mes agendas – Calendrier égyptien</title>
@@ -76,7 +76,7 @@ const SUPABASE_KEY='sb_publishable_EOu9Iteyr3zDCkWOMGzSUA_-6SM04ZM';
 const APP='mon-univers-agenda';
 const supabase=createClient(SUPABASE_URL,SUPABASE_KEY,{auth:{storage:sessionStorage,persistSession:true,autoRefreshToken:true,detectSessionInUrl:false}});
 (function(){
-var agendas=[],blocked=false,user=null,curId=null,isNew=false,defDate=today(),saveT;
+var agendas=[],blocked=false,user=null,curId=null,isNew=false,defDate=today(),saveT,draftTimer;
 var q=new URLSearchParams(location.search);curId=q.get("id");isNew=q.get("new")==="1";defDate=q.get("date")||today();
 function today(){var d=new Date();return d.getFullYear()+"-"+String(d.getMonth()+1).padStart(2,"0")+"-"+String(d.getDate()).padStart(2,"0")}
 function $(s){return document.querySelector(s)}
@@ -144,24 +144,31 @@ function renderLeft(){
 function renderRight(){
  var r=$("#right"),a=cur();
  if(isNew){
-  r.innerHTML='<h2>Nouvel agenda</h2><p class="mut">Une page vierge t’attend. Donne-lui un nom et une couleur.</p><label for="nn">Nom de l’agenda</label><input id="nn" maxlength="60" placeholder="Ex. Personnel, famille, travail…"><label for="nc">Couleur</label><input id="nc" type="color" value="#4df0ff"><p><button class="primary" id="mk" style="margin-top:20px">Créer cet agenda</button></p>';
-  $("#nn").focus();$("#nn").onkeydown=function(e){if(e.key==="Enter")$("#mk").click()};
-  $("#mk").onclick=async function(){
-   var n=$("#nn").value.trim();if(!n){$("#nn").focus();return}
-   var ag={id:"ag-"+crypto.randomUUID(),name:n,color:$("#nc").value,notes:"",events:[]};
-   if(!await save(ag)){alert("Impossible d’enregistrer cet agenda dans Mon Univers.");return}
-   agendas.push(ag);curId=ag.id;isNew=false;history.replaceState(null,"","agenda.html?id="+encodeURIComponent(ag.id));renderLeft();renderRight();flip();
-  };return;
+  r.innerHTML='<h2>Nouvel agenda</h2><p class="mut">Donne un nom à ton agenda. Il sera enregistré automatiquement dans Mon Univers.</p><label for="nn">Nom de l’agenda</label><input id="nn" maxlength="60" placeholder="Anniversaires, Rendez-vous, Rappels…"><label for="nc">Couleur</label><input id="nc" type="color" value="#4df0ff"><p class="mut" id="draft-status" aria-live="polite">En attente du nom de l’agenda…</p>';
+  $("#nn").focus();
+  $("#nn").oninput=function(){
+   clearTimeout(draftTimer);
+   var n=$("#nn").value.trim();if(!n)return;
+   $("#draft-status").textContent="Enregistrement automatique…";
+   draftTimer=setTimeout(async function(){
+    var ag={id:curId||"ag-"+crypto.randomUUID(),name:$("#nn").value.trim(),color:$("#nc").value,notes:"",events:[]};
+    if(!ag.name)return;
+    if(!await save(ag)){$("#draft-status").textContent="Enregistrement impossible dans Mon Univers.";return}
+    if(!agendas.some(function(x){return x.id===ag.id}))agendas.push(ag);
+    curId=ag.id;isNew=false;history.replaceState(null,"","agenda.html?id="+encodeURIComponent(ag.id));renderLeft();renderRight();flip();
+   },650);
+  };
+  return;
  }
  if(!a){r.innerHTML='<h2>Page vierge</h2><p class="mut">'+(agendas.length?'Choisis un agenda dans le sommaire.':'Clique sur le jour souhaité dans le calendrier pour ouvrir cette page et créer ton agenda.')+'</p>';return}
  if(!Array.isArray(a.events))a.events=[];
  var ev=a.events.slice().sort(function(x,y){return((x.date||"")+(x.time||"")).localeCompare((y.date||"")+(y.time||""))});
- r.innerHTML='<input class="title" id="an" maxlength="60" value="'+esc(a.name)+'" aria-label="Nom de l’agenda">'
+ r.innerHTML='<p><button class="primary" id="new-agenda" type="button">＋ Nouvel agenda</button></p><input class="title" id="an" maxlength="60" value="'+esc(a.name)+'" aria-label="Nom de l’agenda">'
  +'<label for="nt">Notes <span class="saved" id="saved">Enregistré ✓</span></label><textarea id="nt" placeholder="Écris ici…">'+esc(a.notes||"")+'</textarea>'
  +'<h2 style="margin-top:22px">Rendez-vous</h2><div class="row"><input type="date" id="ed" value="'+esc(defDate)+'"><input type="time" id="et"><input id="ex" maxlength="100" placeholder="Rendez-vous ou note…"></div>'
  +'<input id="ey" maxlength="300" placeholder="Détails (facultatif)" style="margin-top:8px"><p><button class="primary" id="ea" style="margin-top:10px">Ajouter</button></p><div id="el">'
  +(ev.length?ev.map(function(e){return'<div class="ev" style="--c:'+esc(a.color||"#4df0ff")+'"><div><b>'+esc(e.title)+'</b><small>'+fmt(e.date)+(e.time?" · "+esc(e.time):"")+'</small>'+(e.description?'<small>'+esc(e.description)+'</small>':"")+'</div><button class="x" data-d="'+esc(e.id)+'" title="Supprimer">✕</button></div>'}).join(""):'<p class="mut">Aucun rendez-vous.</p>')
- +'</div><p><button class="primary" id="new-agenda" type="button">＋ Nouvel agenda</button></p><button class="danger" id="del">Supprimer cet agenda</button>';
+ +'</div><button class="danger" id="del">Supprimer cet agenda</button>';
  $("#an").onchange=async function(e){a.name=e.target.value||"Sans nom";if(await save(a))renderLeft();else alert("Enregistrement impossible dans Mon Univers.")};
  $("#nt").oninput=function(e){a.notes=e.target.value;clearTimeout(saveT);saveT=setTimeout(async function(){if(await save(a))savedFlash();else alert("Enregistrement impossible dans Mon Univers.")},450)};
  $("#ea").onclick=async function(){var t=$("#ex").value.trim();if(!t){$("#ex").focus();return}a.events.push({id:"ev-"+crypto.randomUUID(),title:t,date:$("#ed").value||today(),time:$("#et").value,description:$("#ey").value.trim()});if(await save(a)){renderLeft();renderRight()}else alert("Enregistrement impossible dans Mon Univers.")};
