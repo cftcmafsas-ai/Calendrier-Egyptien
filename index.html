@@ -644,8 +644,27 @@ async function requestParentSession(){
  });
 }
 async function getUser(){
- let session=(await db.auth.getSession()).data.session;
- if(!session?.user&&window.parent!==window){const hash=await requestParentSession();if(hash){const v=await db.auth.verifyOtp({token_hash:hash,type:'magiclink'});if(v.error)throw v.error;session=v.data.session;}}
+ let session=null;
+ const params=new URLSearchParams(location.hash.slice(1));
+ const tokenHash=params.get('token_hash'),tokenType=params.get('type');
+ if(tokenHash&&tokenType==='magiclink'){
+  history.replaceState(null,'',location.pathname+location.search);
+  const verified=await db.auth.verifyOtp({token_hash:tokenHash,type:'magiclink'});
+  if(verified.error)throw verified.error;
+  session=verified.data.session;
+ }else{
+  const current=await db.auth.getSession();
+  if(current.error)throw current.error;
+  session=current.data.session;
+ }
+ if(!session?.user&&window.parent!==window){
+  const hash=await requestParentSession();
+  if(hash){
+   const verified=await db.auth.verifyOtp({token_hash:hash,type:'magiclink'});
+   if(verified.error)throw verified.error;
+   session=verified.data.session;
+  }
+ }
  if(!session?.user)return null;
  const access=await db.from('app_access').select('access_level,managed_apps!inner(slug)').eq('user_id',session.user.id).eq('managed_apps.slug',APP).limit(1).maybeSingle();
  if(access.error)throw access.error;
@@ -682,7 +701,7 @@ const agendaSpread=document.createElement('div');agendaSpread.className='agenda-
 const dayPage=document.createElement('section');dayPage.className='agenda-day-page';dayPage.innerHTML='<h2>Agendas du jour</h2><p class="day-date"></p><div class="day-agenda-list"></div>';
 const spreadRings=document.createElement('div');spreadRings.className='agenda-rings';spreadRings.setAttribute('aria-hidden','true');
 const agendaPage=document.createElement('section');agendaPage.className='agenda-page agenda-form-page';agendaPage.setAttribute('aria-labelledby','agendaPageTitle');
-agendaPage.innerHTML='<button class="agenda-close" type="button" aria-label="Retour au calendrier">‹</button><h2 id="agendaPageTitle">Créer un nouvel agenda</h2><p class="intro">Cette deuxième page du livre est réservée à la gestion de ton agenda.</p><form class="agenda-form"><label>Nom de l’agenda<input name="agendaName" maxlength="60" required placeholder="Ex. Personnel, professionnel, famille…"></label><label>Couleur de l’agenda<input name="agendaColor" type="color" value="#4df0ff"></label><label>Décrire le rendez-vous ou la tâche naturellement<textarea name="eventNatural" rows="2" placeholder="Ex. Demain à 14h, appeler le fournisseur (priorité haute)"></textarea><button type="button" data-parse-natural>Interpréter ma demande</button></label><label>Titre du rendez-vous ou de la tâche<input name="eventTitle" maxlength="120" placeholder="Titre"></label><label>Type<select name="eventKind"><option value="event">Rendez-vous</option><option value="task">Tâche</option></select></label><label>Priorité<select name="eventPriority"><option value="normal">Normale</option><option value="high">Haute</option><option value="urgent">Urgente</option><option value="low">Basse</option></select></label><label>Durée estimée (minutes)<input name="eventDuration" type="number" min="15" max="480" step="15" value="60"></label><label>Date<input name="eventDate" type="date"></label><label>Heure<input name="eventTime" type="time"></label><div class="suggested-slots" aria-live="polite"></div><label>Lieu<input name="eventLocation" maxlength="180" placeholder="Adresse ou lieu"></label><label>Répétition<select name="eventRepeat"><option value="none">Aucune</option><option value="daily">Tous les jours</option><option value="weekly">Toutes les semaines</option><option value="monthly">Tous les mois</option><option value="yearly">Tous les ans</option></select></label><label>Rappel<select name="eventReminder"><option value="none">Aucun</option><option value="at">À l’heure du rendez-vous</option><option value="5">5 minutes avant</option><option value="15">15 minutes avant</option><option value="30">30 minutes avant</option><option value="60">1 heure avant</option><option value="1440">1 jour avant</option></select></label><label>Notes / description<textarea name="eventDesc" placeholder="Détails, lieu, idées, choses à faire…"></textarea></label><label>Pièces jointes<input name="eventFiles" type="file" multiple><small>Les fichiers seront déposés dans l’espace Mon Univers.</small></label><div class="attachment-current" aria-live="polite"></div><p class="autosave-status" role="status" aria-live="polite">Les modifications seront enregistrées automatiquement dans Mon Univers.</p><div class="form-actions"><button type="button" data-cancel>Retour au calendrier</button><button class="primary" type="submit">Enregistrer maintenant</button></div></form>';
+agendaPage.innerHTML='<button class="agenda-close" type="button" aria-label="Retour au calendrier">‹</button><h2 id="agendaPageTitle">Créer un nouvel agenda</h2><p class="intro">Cette deuxième page du livre est réservée à la gestion de ton agenda.</p><form class="agenda-form"><label>Nom de l’agenda<input name="agendaName" maxlength="60" required placeholder="Ex. Personnel, professionnel, famille…"></label><label>Couleur de l’agenda<input name="agendaColor" type="color" value="#4df0ff"></label><label>Décrire le rendez-vous ou la tâche naturellement<textarea name="eventNatural" rows="2" placeholder="Ex. Demain à 14h, appeler le fournisseur (priorité haute)"></textarea><button type="button" data-parse-natural>Interpréter ma demande</button></label><label>Titre du rendez-vous ou de la tâche<input name="eventTitle" maxlength="120" placeholder="Titre"></label><label>Type<select name="eventKind"><option value="event">Rendez-vous</option><option value="task">Tâche</option></select></label><label>Priorité<select name="eventPriority"><option value="normal">Normale</option><option value="high">Haute</option><option value="urgent">Urgente</option><option value="low">Basse</option></select></label><label>Durée estimée (minutes)<input name="eventDuration" type="number" min="15" max="480" step="15" value="60"></label><label>Date<input name="eventDate" type="date"></label><label>Heure<input name="eventTime" type="time"></label><div class="suggested-slots" aria-live="polite"></div><label>Lieu<input name="eventLocation" maxlength="180" placeholder="Adresse ou lieu"></label><label>Répétition<select name="eventRepeat"><option value="none">Aucune</option><option value="daily">Tous les jours</option><option value="weekly">Toutes les semaines</option><option value="monthly">Tous les mois</option><option value="yearly">Tous les ans</option></select></label><label>Rappel<select name="eventReminder"><option value="none">Aucun</option><option value="at">À l’heure du rendez-vous</option><option value="5">5 minutes avant</option><option value="15">15 minutes avant</option><option value="30">30 minutes avant</option><option value="60">1 heure avant</option><option value="1440">1 jour avant</option></select></label><label>Notes / description<textarea name="eventDesc" placeholder="Détails, lieu, idées, choses à faire…"></textarea></label><label>Pièces jointes<input name="eventFiles" type="file" multiple><small>Les fichiers seront déposés dans l’espace Mon Univers.</small></label><div class="attachment-current" aria-live="polite"></div><p class="autosave-status" role="status" aria-live="polite">Les modifications seront enregistrées automatiquement dans Mon Univers.</p><div class="form-actions"><button type="button" data-cancel>Retour au calendrier</button><button class="primary" type="submit">Terminer</button></div></form>';
 agendaSpread.append(dayPage,spreadRings,agendaPage);bookPages.appendChild(agendaSpread);const form=agendaPage.querySelector('form');
 const fileBucket='mon-univers';
 const attachmentPath=(agendaId,eventId,file)=>user.id+'/'+APP+'/agendas/'+agendaId+'/'+eventId+'/'+crypto.randomUUID()+'-'+String(file.name||'fichier').replace(/[^a-zA-Z0-9._-]/g,'_');
@@ -726,25 +745,27 @@ form.onsubmit=async e=>{
   if(!form.elements.agendaName.value.trim()&&(mode==='new'||mode==='edit-agenda'))throw new Error('Donnez un nom à votre agenda avant de l’enregistrer.');
   if((mode==='event'||mode==='edit-event')&&!form.elements.eventTitle.value.trim())throw new Error('Ajoutez un titre au rendez-vous ou à la tâche.');
   clearTimeout(autoSaveTimer);
-  autoSaveDirty=true;autoSaveRevision++;autoSaveLastError='';await autoSaveNow();
-  if(autoSaveLastError||autoSaveDirty)throw new Error(autoSaveLastError||'La sauvegarde automatique est toujours en attente.');
+  autoSaveDirty=true;autoSaveRevision++;autoSaveLastError='';
+  await autoSaveNow();
+  if(autoSaveLastError||autoSaveDirty)throw new Error(autoSaveLastError||'La sauvegarde automatique est en attente.');
   const agendaId=form.dataset.autosaveAgendaId||activeId;
   const eventId=mode==='edit-event'?form.dataset.eventId:form.dataset.autosaveEventId;
-  if(!agendaId||agendaId==='all')throw new Error('Aucun agenda n’a été confirmé dans Mon Univers.');
-  const needsEvent=(mode==='event'||mode==='edit-event'||mode==='new')&&form.elements.eventTitle.value.trim();
-  if(needsEvent){
-   const check=await db.from('app_records').select('payload').eq('owner_id',user.id).eq('app_slug',APP).eq('module_key','agendas').eq('record_key',agendaId).maybeSingle();
-   if(check.error)throw new Error('Vérification de l’enregistrement impossible : '+check.error.message);
-   const savedEvents=Array.isArray(check.data?.payload?.events)?check.data.payload.events:[];
-   if(!check.data||!eventId||!savedEvents.some(x=>x.id===eventId))throw new Error('Mon Univers n’a pas confirmé la conservation de cet événement. Il reste affiché dans le formulaire : réessaie sans fermer cette page.');
-   const a=agendas.find(x=>x.id===agendaId);if(!a)throw new Error('Agenda rechargé introuvable après enregistrement.');
-   const ev=a.events.find(x=>x.id===eventId);
-   if(ev&&form.elements.eventFiles.files.length){const added=await uploadAttachments(form.elements.eventFiles.files,a.id,ev.id);ev.attachments=[...(ev.attachments||[]),...added];if(added.length)await persistAgenda(a);}
+  const a=agendas.find(x=>x.id===agendaId);
+  const ev=a?.events?.find(x=>x.id===eventId);
+  if(ev&&form.elements.eventFiles.files.length){
+   const added=await uploadAttachments(form.elements.eventFiles.files,a.id,ev.id);
+   ev.attachments=[...(ev.attachments||[]),...added];
+   if(added.length)await persistAgenda(a);
   }
-  form.dataset.autosaved='1';const status=form.querySelector('.autosave-status');if(status)status.textContent='Événement vérifié et conservé dans Mon Univers.';
+  form.dataset.autosaved='1';
+  const status=form.querySelector('.autosave-status');
+  if(status)status.textContent='Enregistré automatiquement dans Mon Univers.';
   await closePage();refreshTools();render();
- }catch(err){const status=form.querySelector('.autosave-status');if(status)status.textContent='Échec de l’enregistrement : '+(err.message||err);alert('Enregistrement dans Mon Univers impossible : '+(err.message||err));}
- finally{busy=false;submit.disabled=false;}
+ }catch(err){
+  const status=form.querySelector('.autosave-status');
+  if(status)status.textContent='Enregistrement non effectué : '+(err.message||err);
+  alert('Enregistrement dans Mon Univers impossible : '+(err.message||err));
+ }finally{busy=false;submit.disabled=false;}
 };
 
 async function autoSaveNow(){
