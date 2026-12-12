@@ -321,11 +321,6 @@ h2 { font-size: 13px; margin: 16px 0 10px; color: var(--gl); letter-spacing: 0.1
 }
 
 /* --- AGENDAS INTERACTIFS ET PAGE QUI SE TOURNE --- */
-.agenda-tools{display:flex;gap:7px;align-items:center;flex-wrap:wrap;margin:0 0 12px;padding:9px;border:1px solid rgba(224,184,115,.45);border-radius:12px;background:rgba(5,13,31,.72)}
-.agenda-tools select,.agenda-tools button,.agenda-tools input{min-height:36px;border:1px solid var(--bd);border-radius:8px;background:#0b1831;color:var(--gl);padding:6px 9px;font:inherit}
-.agenda-tools select{flex:1;min-width:120px}
-.agenda-tools button{background:rgba(77,240,255,.09)}
-.agenda-tools button:hover{border-color:var(--cy);box-shadow:0 0 12px rgba(77,240,255,.35)}
 .event-list{margin-top:12px;padding-top:10px;border-top:1px solid rgba(224,184,115,.35)}
 .event-list h3{font:600 12px Cinzel,serif;color:var(--gl);letter-spacing:.1em;text-transform:uppercase}
 .event-item{display:flex;gap:8px;align-items:flex-start;margin:7px 0;padding:8px;border:1px solid rgba(77,240,255,.22);border-left:3px solid var(--event-color,var(--cy));border-radius:8px;background:rgba(4,12,29,.65)}
@@ -838,11 +833,7 @@ function scheduleAutoSave(){
 }
 form.addEventListener('input',e=>{if(e.target===form.elements.agendaName){const m=inferAgendaKind(e.target.value);if(m){form.elements.eventKind.value=m.kind;if(/^(AN|ER|AR)$/i.test(e.target.value.trim()))e.target.value=m.label;}}scheduleAutoSave();});form.addEventListener('change',scheduleAutoSave);
 
-const tools=document.createElement('div');tools.className='agenda-tools';tools.innerHTML='<select aria-label="Choisir un agenda"><option value="all">Tous les agendas</option></select><button type="button" data-edit-agenda>Modifier l’agenda</button><button type="button" data-delete-agenda>Supprimer l’agenda</button>';$('#td').insertAdjacentElement('afterend',tools);const picker=tools.querySelector('select');
-function refreshTools(){picker.innerHTML='<option value="all">Tous les agendas</option>'+agendas.map(a=>'<option value="'+esc(a.id)+'">'+esc(a.name)+'</option>').join('');picker.value=activeId;tools.querySelector('[data-edit-agenda]').disabled=activeId==='all';tools.querySelector('[data-delete-agenda]').disabled=activeId==='all';}
-picker.onchange=()=>{activeId=picker.value;render();refreshTools()};
-tools.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.matches('[data-edit-agenda]'))openPage('edit-agenda');});
-tools.querySelector('[data-delete-agenda]').onclick=async()=>{const a=activeAgenda();if(!a||!confirm('Supprimer l’agenda « '+a.name+' », ses rendez-vous et leurs pièces jointes ?'))return;try{for(const ev of a.events||[])await removeAttachments(ev.attachments||[]);await deleteAgenda(a);activeId='all';refreshTools();render();}catch(err){alert('Suppression impossible : '+err.message);}};
+function refreshTools(){}
 
 
 const sentReminderKeys=new Set();
