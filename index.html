@@ -659,17 +659,15 @@ async function loadAgendas(){
 }
 async function persistAgenda(a){
  if(!user)throw new Error('Connexion à Mon Univers requise.');
+ if(!a?.id)throw new Error('Identifiant d’agenda manquant.');
  const payload={name:a.name,color:a.color,events:Array.isArray(a.events)?a.events:[]};
- let r;
- if(a._recordId){
-  r=await db.from('app_records').update({payload,updated_at:new Date().toISOString()}).eq('id',a._recordId).eq('owner_id',user.id).eq('app_slug',APP).eq('module_key','agendas').select('id').maybeSingle();
-  if(r.error)throw r.error;
-  if(!r.data)throw new Error('Agenda introuvable dans Mon Univers : aucune ligne n’a été mise à jour.');
- }else{
-  r=await db.from('app_records').insert({owner_id:user.id,app_slug:APP,module_key:'agendas',record_key:a.id,payload}).select('id').single();
-  if(r.error)throw r.error;
- }
+ const r=await db.from('app_records').upsert({
+  owner_id:user.id,app_slug:APP,module_key:'agendas',record_key:a.id,payload,updated_at:new Date().toISOString()
+ },{onConflict:'owner_id,app_slug,module_key,record_key'}).select('id').single();
+ if(r.error)throw new Error('Mon Univers a refusé l’enregistrement : '+r.error.message);
+ if(!r.data?.id)throw new Error('Mon Univers n’a pas confirmé la création de cet agenda.');
  a._recordId=r.data.id;
+ return r.data.id;
 }
 async function deleteAgenda(a){
  const r=await db.from('app_records').delete().eq('owner_id',user.id).eq('app_slug',APP).eq('module_key','agendas').eq('record_key',a.id);
@@ -727,14 +725,23 @@ form.onsubmit=async e=>{
   const mode=form.dataset.mode;
   if(!form.elements.agendaName.value.trim()&&(mode==='new'||mode==='edit-agenda'))throw new Error('Donnez un nom à votre agenda avant de l’enregistrer.');
   if((mode==='event'||mode==='edit-event')&&!form.elements.eventTitle.value.trim())throw new Error('Ajoutez un titre au rendez-vous ou à la tâche.');
+  clearTimeout(autoSaveTimer);
   autoSaveDirty=true;autoSaveRevision++;autoSaveLastError='';await autoSaveNow();
   if(autoSaveLastError||autoSaveDirty)throw new Error(autoSaveLastError||'La sauvegarde automatique est toujours en attente.');
-  const a=activeAgenda();if(!a)throw new Error('Aucun agenda n’a été confirmé dans Mon Univers.');
-  if((mode==='new'||mode==='event'||mode==='edit-event')&&form.elements.eventTitle.value.trim()){
-   const ev=mode==='edit-event'?a.events.find(x=>x.id===form.dataset.eventId):a.events.find(x=>x.id===form.dataset.autosaveEventId);
+  const agendaId=form.dataset.autosaveAgendaId||activeId;
+  const eventId=mode==='edit-event'?form.dataset.eventId:form.dataset.autosaveEventId;
+  if(!agendaId||agendaId==='all')throw new Error('Aucun agenda n’a été confirmé dans Mon Univers.');
+  const needsEvent=(mode==='event'||mode==='edit-event'||mode==='new')&&form.elements.eventTitle.value.trim();
+  if(needsEvent){
+   const check=await db.from('app_records').select('payload').eq('owner_id',user.id).eq('app_slug',APP).eq('module_key','agendas').eq('record_key',agendaId).maybeSingle();
+   if(check.error)throw new Error('Vérification de l’enregistrement impossible : '+check.error.message);
+   const savedEvents=Array.isArray(check.data?.payload?.events)?check.data.payload.events:[];
+   if(!check.data||!eventId||!savedEvents.some(x=>x.id===eventId))throw new Error('Mon Univers n’a pas confirmé la conservation de cet événement. Il reste affiché dans le formulaire : réessaie sans fermer cette page.');
+   const a=agendas.find(x=>x.id===agendaId);if(!a)throw new Error('Agenda rechargé introuvable après enregistrement.');
+   const ev=a.events.find(x=>x.id===eventId);
    if(ev&&form.elements.eventFiles.files.length){const added=await uploadAttachments(form.elements.eventFiles.files,a.id,ev.id);ev.attachments=[...(ev.attachments||[]),...added];if(added.length)await persistAgenda(a);}
   }
-  form.dataset.autosaved='1';const status=form.querySelector('.autosave-status');if(status)status.textContent='Enregistré et confirmé dans Mon Univers.';
+  form.dataset.autosaved='1';const status=form.querySelector('.autosave-status');if(status)status.textContent='Événement vérifié et conservé dans Mon Univers.';
   await closePage();refreshTools();render();
  }catch(err){const status=form.querySelector('.autosave-status');if(status)status.textContent='Échec de l’enregistrement : '+(err.message||err);alert('Enregistrement dans Mon Univers impossible : '+(err.message||err));}
  finally{busy=false;submit.disabled=false;}
